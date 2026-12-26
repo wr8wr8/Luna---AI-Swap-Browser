@@ -1,0 +1,49 @@
+name: Portable builds
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/portable.yml']
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - {os: windows-latest, target: x86_64-pc-windows-gnu, platform: windows-x64, engine: Win_x64, revision: 1782478, archive: chrome-win}
+          - {os: macos-latest, target: aarch64-apple-darwin, platform: mac-arm64, engine: Mac_Arm, revision: 1782490, archive: chrome-mac}
+          - {os: macos-latest, target: x86_64-apple-darwin, platform: mac-intel, engine: Mac, revision: 1782490, archive: chrome-mac}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          rustup target add ${{ matrix.target }}
+          cargo test --release --locked
+          node --test test.cjs
+          cargo build --release --locked --target ${{ matrix.target }}
+          mkdir -p ../engines
+          curl -fL --retry 3 https://storage.googleapis.com/chromium-browser-snapshots/${{ matrix.engine }}/${{ matrix.revision }}/${{ matrix.archive }}.zip -o ../engines/${{ matrix.engine }}.zip
+          python3 package.py ${{ matrix.platform }}
+          mv ../Luna-0.3-Portable-*.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: 'Luna-0.3-Portable-*.zip'
+          compression-level: 0
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release upload v0.3.0 *.zip SHA256SUMS.txt
