@@ -26,7 +26,7 @@ jobs:
           ditto -x -k ../Luna-0.3-Portable-mac-arm64.zip stage
           cd stage
           /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 0.3.1' -c 'Set :CFBundleVersion 4' Luna.app/Contents/Info.plist
-          codesign --force --deep --sign - --timestamp=none Luna.app/Contents/Resources/chrome-mac/Chromium.app
+          codesign --verify --deep --strict --verbose=2 Luna.app/Contents/Resources/chrome-mac/Chromium.app || codesign --force --deep --preserve-metadata=entitlements --sign - --timestamp=none Luna.app/Contents/Resources/chrome-mac/Chromium.app
           codesign --force --sign - --timestamp=none Luna.app
           codesign --verify --deep --strict --verbose=2 Luna.app
           cd ..
@@ -34,8 +34,8 @@ jobs:
           ditto -x -k Luna-0.3.1-Portable-mac-arm64.zip check
           cd check
           codesign --verify --deep --strict --verbose=2 Luna.app
-          open -n Luna.app
-          for i in {1..45}; do
+          open -n --stdout "$PWD/out.log" --stderr "$PWD/err.log" Luna.app
+          for i in {1..20}; do
             if test -s Data/settings.json; then
               python3 -c 'import json;assert len(json.load(open("Data/settings.json"))["profiles"])==3'
               sleep 5
@@ -44,6 +44,11 @@ jobs:
             fi
             sleep 1
           done
+          ls -la
+          ls -la Data/ || true
+          ps -axo comm | grep -E 'Luna|Chromium' || true
+          tail -30 err.log | cut -c1-300 || true
+          ls ~/Library/Logs/DiagnosticReports | tail || true
           exit 1
       - uses: actions/upload-artifact@v6
         with:
