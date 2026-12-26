@@ -15,12 +15,12 @@
 | 平台 | 处理器 | 便携版 |
 |---|---|---|
 | ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/windows.svg) Windows | Intel / AMD · x64 | [下载 ZIP · 342 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/Luna-0.3-Portable-windows-x64.zip) |
-| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/mac.svg) macOS | Apple Silicon · ARM64 | [下载 ZIP · 181 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/Luna-0.3-Portable-mac-arm64.zip) |
+| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/mac.svg) macOS | Apple Silicon · ARM64 | [下载 ZIP · 170 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.1/Luna-0.3.1-Portable-mac-arm64.zip) |
 | ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/mac.svg) macOS | Intel · x64 | [下载 ZIP · 199 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/Luna-0.3-Portable-mac-intel.zip) |
 
-[SHA-256](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/SHA256SUMS.txt) · [v0.3.0](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.0)
+[Apple Silicon · 0.3.1](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.1) · [SHA-256 (0.3.0)](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/SHA256SUMS.txt) · [v0.3.0](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.0)
 
-> 实验版本尚无受信任的签名，也不会自动更新。请使用测试账号。尚未在 Windows 或 macOS 上验证启动。
+> 实验版本尚无受信任的签名，也不会自动更新。请使用测试账号。Apple Silicon 版 0.3.1 已通过 macOS 15 启动测试。Gatekeeper 仍可能阻止下载的应用。
 
 将整个压缩包解压到可写目录，打开 **Luna.exe** 或 **Luna.app** 并选择配置文件。在启动器中按 **Ctrl / ⌘ + K** 查找标签页或搜索网页。
 
