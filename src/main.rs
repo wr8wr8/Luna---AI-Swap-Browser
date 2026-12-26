@@ -365,12 +365,7 @@ fn run() -> Result<()> {
     let server = Server::http("127.0.0.1:0")?;
     let host = server.server_addr().to_string();
     let token = secret();
-    let mut launcher = start(&exe, &root.join("dashboard"));
-    #[cfg(target_os = "macos")]
-    if env::var_os("LUNA_DASHBOARD_TEST").is_some() {
-        launcher.arg("--use-mock-keychain");
-    }
-    let mut dashboard = launcher
+    let mut dashboard = start(&exe, &root.join("dashboard"))
         .arg("--window-size=1280,890")
         .arg(format!("--app=http://{host}/#{token}"))
         .spawn()?;
