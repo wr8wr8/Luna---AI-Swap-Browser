@@ -12,13 +12,23 @@ jobs:
       matrix:
         include:
           - {os: windows-latest, target: x86_64-pc-windows-gnu, platform: windows-x64, engine: Win_x64, revision: 1782478, archive: chrome-win}
-          - {os: macos-latest, target: aarch64-apple-darwin, platform: mac-arm64, engine: Mac_Arm, revision: 1782490, archive: chrome-mac}
-          - {os: macos-latest, target: x86_64-apple-darwin, platform: mac-intel, engine: Mac, revision: 1782490, archive: chrome-mac}
+          - {os: ubuntu-latest, target: aarch64-apple-darwin, platform: mac-arm64, engine: Mac_Arm, revision: 1782490, archive: chrome-mac}
+          - {os: ubuntu-latest, target: x86_64-apple-darwin, platform: mac-intel, engine: Mac, revision: 1782490, archive: chrome-mac}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - shell: bash
         run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            rustup default 1.90.0
+            python3 -m pip install --target "$RUNNER_TEMP/tool" ziglang==0.14.1
+            arch=$(echo "${{ matrix.target }}" | cut -d- -f1)
+            export ZIG_ARCH="$arch-macos"
+            printf '%s\n' '#!/bin/bash' 'exec "$RUNNER_TEMP/tool/ziglang/zig" cc -target "$ZIG_ARCH" "${@/-liconv/-lc}"' > "$RUNNER_TEMP/linker"
+            chmod +x "$RUNNER_TEMP/linker"
+            export CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER="$RUNNER_TEMP/linker"
+            export CARGO_TARGET_X86_64_APPLE_DARWIN_LINKER="$RUNNER_TEMP/linker"
+          fi
           rustup target add ${{ matrix.target }}
           cargo test --release --locked
           node --test test.cjs
@@ -27,7 +37,7 @@ jobs:
           curl -fL --retry 3 https://storage.googleapis.com/chromium-browser-snapshots/${{ matrix.engine }}/${{ matrix.revision }}/${{ matrix.archive }}.zip -o ../engines/${{ matrix.engine }}.zip
           python3 package.py ${{ matrix.platform }}
           mv ../Luna-0.3-Portable-*.zip .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}
           path: 'Luna-0.3-Portable-*.zip'
@@ -38,7 +48,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           merge-multiple: true
       - env:
