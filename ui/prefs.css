@@ -1,0 +1,41 @@
+#settings{border:1px solid #ffffff20;background:#ffffff0b}
+#settings:hover{background:#ffffff21}
+#settings:hover svg{transform:rotate(36deg)}#settings svg{transition:transform .35s}
+#prefs{background:#111114;color:#f6f6fa;color-scheme:dark;box-shadow:0 40px 130px #000b;border:1px solid #ffffff20;border-radius:22px;width:min(960px,95vw);padding:0;max-width:none;overflow:hidden}
+#prefs::backdrop{background:#02020ad1;backdrop-filter:blur(16px)}
+.shell{display:grid;grid-template-columns:244px minmax(0,1fr);height:min(675px,89vh);text-align:left}
+.rail,.pane{display:flex;flex-direction:column;min-height:0;min-width:0}
+.rail{background:#0b0b0d;border-right:1px solid #ffffff10;padding:26px 15px 20px}
+.brand,.version,.opt,.phead,.foot,#web,#links{display:flex;align-items:center;gap:12px}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.7px;padding:3px 14px 28px}.brand svg{color:var(--accent);width:24px;height:24px}
+.cats{overflow:auto}
+.rail button{width:100%;justify-content:start;gap:13px;border:0;border-radius:12px;color:#b9b9c3;margin-bottom:5px;background:none;padding:13px 15px}
+.rail button:hover,#prefs .opt button:hover{background:#ffffff0c;color:white}
+.rail button.chosen{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:700}
+.version{margin:auto 0 0;padding:16px 14px 0;font-size:12px;color:#9999a4}
+.version svg{width:16px}
+.phead,.foot{justify-content:space-between;padding:24px 32px 0}
+.phead h2{margin:0;font-size:25px;letter-spacing:-.7px}
+.phead button,#prefs .opt button{padding:9px;border-radius:12px;color:#cccbd5}
+.scroll{overflow:auto;padding:0 32px 22px;flex:1;scrollbar-width:thin}
+#prefs h4{font-size:13px;font-weight:500;color:#aeacb8;margin:24px 0 10px 3px}
+.block{background:#1b1b20;border:1px solid #ffffff0f;border-radius:17px}
+.opt{gap:15px;min-height:70px;padding:15px 18px}
+.opt+.opt{border-top:1px solid #ffffff10}
+.opt>svg{color:#bab9c6;flex-shrink:0}.txt{flex:1;min-width:0}.opt small{font-size:12px;color:#a8a8b5;margin:4px 0 0}
+#prefs .opt select,#prefs #except{width:auto;max-width:44%;border-radius:11px;padding:9px 13px;background:#28282f;border-color:#ffffff13;margin:0;font-size:13px}
+#prefs #except{width:180px}
+.opt input[type=checkbox]{appearance:none;cursor:pointer;width:40px;height:23px;background:#555561;border-radius:14px;padding:3px;margin:0;border:0;transition:.18s}
+.opt input:checked{background:var(--accent)}.opt input[type=checkbox]:before{display:block;content:'';background:#fff;border-radius:100%;width:17px;height:17px;transition:.18s}
+.opt input:checked:before{transform:translateX(17px);background:#201c2b}
+.foot{border-top:1px solid #ffffff10;padding:16px 32px;gap:20px}.foot span{font-size:12px;color:#aaa9b6}.foot button{background:var(--accent);color:#110f23;font-weight:700;padding:10px 22px}
+#prefs kbd{padding:6px 10px;border:1px solid #fff2;border-radius:8px;color:#eceaf4}
+#prefs.compact{width:min(440px,94vw);padding:24px;overflow:auto}
+#new{margin-top:12vh}#clock{font-size:clamp(70px,9vw,108px);letter-spacing:-6px;margin:0;line-height:1.16}#today{margin:8px auto 30px;font-size:17px;color:#efecff}#today:first-letter{text-transform:uppercase}
+#web{max-width:660px;background:#15132a99;border:1px solid #ffffff45;padding:8px 10px 8px 22px;border-radius:28px;backdrop-filter:blur(22px);margin:auto}
+#web input,#web select{width:auto;margin:0;border:none;background:none;padding:7px;outline:none}
+#web input{flex:1}#web input::placeholder{color:#d8d6ed}#web select{max-width:32%}
+#web button{padding:10px;border-radius:50%;background:var(--accent);color:#100e21}
+#links{justify-content:center;flex-wrap:wrap;margin:25px auto}#links button{background:#15132a85;backdrop-filter:blur(18px);border-radius:20px}#links button:hover{background:#51467b}
+@media(max-width:790px){.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.rail{padding:8px}.cats{display:flex;gap:4px}.rail button{width:auto;white-space:nowrap;margin:0;padding:10px}.brand,.version{display:none}.phead,.scroll,.foot{padding:13px 15px}.opt{padding:11px;gap:8px}.opt>svg{display:none}.phead h2{font-size:20px}.opt small{font-size:11px}#prefs h4{margin-top:6px}.block{margin-bottom:16px}}
+#web button{width:41px;height:41px;margin:0;flex-shrink:0}#web>svg{flex-shrink:0}#web input:not([type=checkbox]){width:0;min-width:0;margin:0;background:transparent}#web:focus-within{border-color:var(--accent)}@media(max-width:520px){#web{gap:4px;padding-left:10px}#web>svg{display:none}}

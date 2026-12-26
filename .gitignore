@@ -1,0 +1,6 @@
+/target/
+Data/
+.DS_Store
+*.log
+*.zip
+/extension/config.js

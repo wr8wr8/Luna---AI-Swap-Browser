@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+  /><title>Luna</title>
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="prefs.css">
+  <body>
+    <div id="sky"></div>
+    <header>
+      <strong
+        ><svg viewBox="0 0 42 42">
+          <path
+            fill="currentColor"
+            d="M27 1A20 20 0 1 0 41 25 17 17 0 0 1 27 1"
+          /></svg
+        >Luna</strong
+      >
+      <nav>
+        <button id="search" title="Быстрый переход (Ctrl / ⌘ K)"><i data-lucide="search"></i></button
+        ><button id="extensions">
+          <i data-lucide="puzzle"></i><span>Расширения</span></button
+        ><b></b
+        ><button id="theme" title="Оформление">
+          <i data-lucide="palette"></i></button
+        ><button id="settings" title="Настройки">
+          <i data-lucide="settings"></i>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <h1>Выберите профиль</h1>
+      <input hidden id="query" placeholder="Поиск профиля" />
+      <div class="filters"><button id="order"></button><button id="jumpBtn">Поиск <kbd>⌘ / Ctrl K</kbd></button></div><section></section>
+      <button id="add"><i data-lucide="plus"></i>Новый профиль</button>
+    </main>
+    <dialog></dialog>
+    <aside hidden></aside>
+    <script src="lucide.min.js"></script>
+    <script src="engines.js"></script><script src="api.js"></script><script src="app.js"></script>
+  <dialog id="prefs"></dialog><script src="prefs.js"></script></body>
+</html>
