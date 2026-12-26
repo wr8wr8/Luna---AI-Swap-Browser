@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v5
@@ -34,7 +34,7 @@ jobs:
           ditto -x -k Luna-0.3.1-Portable-mac-arm64.zip check
           cd check
           codesign --verify --deep --strict --verbose=2 Luna.app
-          open -n --stdout "$PWD/out.log" --stderr "$PWD/err.log" Luna.app
+          open -n --env LUNA_DASHBOARD_TEST=1 --stdout "$PWD/out.log" --stderr "$PWD/err.log" Luna.app
           for i in {1..35}; do
             if test -s Data/settings.json; then
               python3 -c 'import json;assert len(json.load(open("Data/settings.json"))["profiles"])==3'
@@ -47,7 +47,8 @@ jobs:
           ls -la
           ls -la Data/ || true
           ps -axo comm | grep -E 'Luna|Chromium' || true
-          tail -30 err.log | cut -c1-300 || true
+          grep "Luna request" err.log | head -40 || true
+          tail -10 err.log | cut -c1-300 || true
           ls ~/Library/Logs/DiagnosticReports | tail || true
           find ~/Library/Logs/DiagnosticReports -name "*.ips" -exec head -c 700 {} \; || true
           exit 1

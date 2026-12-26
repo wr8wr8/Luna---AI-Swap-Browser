@@ -365,7 +365,12 @@ fn run() -> Result<()> {
     let server = Server::http("127.0.0.1:0")?;
     let host = server.server_addr().to_string();
     let token = secret();
-    let mut dashboard = start(&exe, &root.join("dashboard"))
+    let mut launcher = start(&exe, &root.join("dashboard"));
+    #[cfg(target_os = "macos")]
+    if env::var_os("LUNA_DASHBOARD_TEST").is_some() {
+        launcher.arg("--use-mock-keychain");
+    }
+    let mut dashboard = launcher
         .arg("--window-size=1280,890")
         .arg(format!("--app=http://{host}/#{token}"))
         .spawn()?;
@@ -403,6 +408,9 @@ fn run() -> Result<()> {
             continue;
         }
         let path = req.url().trim_start_matches('/').to_owned();
+        if env::var_os("LUNA_DASHBOARD_TEST").is_some() {
+            eprintln!("Luna request {}", path.split('?').next().unwrap_or(""));
+        }
         let (body, mime, status) = if req.method() == &tiny_http::Method::Post {
             match app.handle(&mut req) {
                 Ok(v) => (v.to_string().into_bytes(), "application/json", 200),
