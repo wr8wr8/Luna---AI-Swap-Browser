@@ -1,58 +1,44 @@
-<div align="center">
-<img src="docs/luna.svg" width="84" alt="Luna">
+## Luna 0.4 • Embedded browser beta
 
-# Luna · AI Swap Browser
+**Windows x64 · Apple Silicon · Portable**
 
-[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+Open each profile in a Luna window with its own address bar, tabs, bookmarks and search. Rust manages local settings and ZIP imports. Electron embeds Chromium without a separate Chromium browser window. No installer or automatic updater.
 
-![Portable](https://img.shields.io/badge/Portable-v0.3.0-afa2ff?style=flat-square) ![Rust](https://img.shields.io/badge/Rust-1.90-d99674?style=flat-square&logo=rust) ![Chromium](https://img.shields.io/badge/Chromium-162-5389dc?style=flat-square&logo=googlechrome&logoColor=white)
+**Русский**
 
-Keep work, personal and test accounts signed in side by side. Luna launches each Chromium profile in a separate window with its own cookies, history and extensions.
-</div>
+1. Распакуйте весь ZIP в отдельную папку с правом записи. На Mac переместите распакованную папку в «Документы». Запустите Luna. Оставьте старую папку Data на месте. Эта бета использует отдельное хранилище, без импорта аккаунтов и паролей 0.3.
+2. Откройте «···» на карточке → «Сеть и приватность». Введите адрес прокси вида `http://host:port`, `https://host:port` или `socks5://host:port`. Только без авторизации. Пустое поле использует системную сеть. Сохраните изменения и заново откройте профиль.
+3. Для временного сеанса включите «Не сохранять сеанс после закрытия». Расширения ZIP не загружаются. Настройки и скачанные файлы остаются. Адрес прокси сохраняется в Data/settings.json. Прокси действует на веб-запросы профиля, не на весь компьютер.
+4. Ctrl / ⌘ + T, W, Shift + T, L, K, D и F управляют вкладками, адресной строкой, поиском, закладками и поиском на странице.
 
-## Downloads
+**简体中文**
 
-| Platform | Processor | Portable build |
-|---|---|---|
-| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/windows.svg) Windows | Intel / AMD · x64 | [Download ZIP · 342 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/Luna-0.3-Portable-windows-x64.zip) |
-| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/mac.svg) macOS | Apple Silicon · ARM64 | [Download ZIP · 170 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.1/Luna-0.3.1-Portable-mac-arm64.zip) |
-| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/mac.svg) macOS | Intel · x64 | [Download ZIP · 199 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/Luna-0.3-Portable-mac-intel.zip) |
+请解压到独立的可写目录。每个配置文件都有独立的窗口、标签页和网络设置。点击配置文件的「···」，在网络与隐私设置中输入无需身份验证的 HTTP、HTTPS 或 SOCKS5 代理地址。保存后重新打开配置文件。此测试版不迁移旧版密码或会话。
 
-[Apple Silicon · 0.3.1](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.1) · [SHA-256 (0.3.0)](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/SHA256SUMS.txt) · [v0.3.0](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.0)
+### Limitations / Ограничения
 
-> Experimental builds without trusted signing or automatic updates. Use test accounts. Apple Silicon 0.3.1 passed a macOS 15 launch test. Gatekeeper may still block downloads.
+- Experimental, not notarized. macOS Gatekeeper, Keychain and Windows may still prompt. Do not disable OS security.
+- Нет подписанного Apple Developer ID и нотариализации. Система может запросить подтверждение или заблокировать загрузку. Пароли в этой версии не сохраняются. Используйте тестовые аккаунты.
+- Partial Manifest V3 support. No Chrome Web Store installation, password manager or guaranteed anonymity. Codex reading depends on the signed-in page. Interface language is Russian.
+- [Classic Chromium builds](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.1)
 
-Extract the entire archive into a writable folder. Open **Luna.exe** or **Luna.app**. Choose a profile, then press **Ctrl / ⌘ + K** in the launcher to find a tab or search the web.
+![Luna embedded tabs](docs/Luna04.png)
 
-![Luna](docs/01-home.png)
+![Network settings with a local test proxy](docs/network04.png)
 
-## What Luna adds
+### Development
 
-| Task | Standard Chromium | Luna |
-| --- | --- | --- |
-| Switch accounts | Choose a browser profile | Search profiles and open tabs in one place |
-| Set up extensions | Install per profile | Pick a default set of trusted Manifest V3 ZIPs for new profiles |
-| Check Codex usage | Open the usage page | Optional remaining percentages and reset times on profile cards |
-| Move profiles | User data in the OS profile | Data folder beside the app |
+The embedded preview uses the Rust executable for profile storage, proxy validation and ZIP extraction. Electron 42 provides Chromium WebContentsView sessions and the embedded browser UI. The UI is local. The classic launcher and its full Chromium extension support remain available on main.
 
-| New tab | Settings |
-|---|---|
-| ![Luna](docs/Luna-newtab.png) | ![Luna](docs/Luna-settings.png) |
-
-## Privacy and portability
-
-Close all windows before moving the folder. Never publish **Data/**. Passwords and cookies may be tied to the OS account. Profiles separate site sessions but anyone with access to the launcher can open them.
-
-The bundled extension powers the new tab, tab search, sleeping tabs and optional Codex checks. It has broad site access. When enabled, checks read the visible [Codex usage page](https://chatgpt.com/codex/settings/usage) every five minutes while the profile is open. Live account parsing remains unverified.
-
-## Build and test
-
-Use Rust 1.90 and Node.js 22+. Set `LUNA_ENGINE` to an absolute Chromium executable path before running.
+Use Rust 1.90+, Node 24 and Electron 42.11.18. For development on macOS and Linux run
 
 ```sh
+cargo build --release --locked
 cargo test --release --locked
 node --test test.cjs
-cargo run --release --locked
+npx --yes electron@42.11.18 desktop
 ```
 
-[Руководство на русском](docs/guide.ru.md) · [Chromium](CHROMIUM-LICENSE.txt) · [Manrope](ui/font-license.txt) · [Lucide](ui/icons-license.txt)
+On Windows set LUNA_CORE to the absolute path of target/release/luna.exe before launching. The release packaging steps are in [.github/workflows/embedded.yml](.github/workflows/embedded.yml). The older package.py and classic workflows are not used in this build.
+
+Only use test accounts. The default profile can store cookies. The optional temporary mode uses a new memory partition on every launch. The browser still stores settings and downloaded files. The tracker list covers twelve domains. Blocking third-party cookie headers uses hostname comparison and can affect sign-in. WebRTC restrictions are not an anonymity guarantee.
