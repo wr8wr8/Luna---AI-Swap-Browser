@@ -1,8 +1,4 @@
-const token=location.hash.slice(1)
-async function api(path,body=null){
- const r=await fetch('/'+path,{method:'POST',headers:{'X-Luna':token},body:body instanceof File?body:JSON.stringify(body)})
- const value=await r.json();if(!r.ok)throw Error(value.error);return value
-}
+async function api(path,body=null){return window.native.call(path,body instanceof File?new Uint8Array(await body.arrayBuffer()):body)}
 window.luna={
  open:p=>api('open',p),clear:id=>api('clear',id),
  zip:()=>new Promise((resolve,reject)=>{
@@ -62,8 +58,8 @@ function quick(){
 }
 function tools(p){
  const s=live[p.id]||{}
- modal(p.name?esc(p.name):'Профиль','<small>'+(s.open?('Открыто вкладок · '+(s.tabs?.length??'—')+'　Спят · '+(s.asleep??'—')):'Профиль закрыт')+'</small><div class="tools"></div><small>При сохранении на устройстве пароли остаются в профиле Chromium. Синхронизация отключена. Любой, кто имеет доступ к этой учётной записи ОС, может открыть профиль.</small>')
- for(const [key,label,ico] of [['passwords','Пароли и автозаполнение','key-round'],['search','Поиск в адресной строке','search'],['settings','Настройки Chromium','settings-2'],['keys','Клавиши расширений','keyboard'],['performance','Производительность','gauge'],['usage','Страница Codex','chart-pie']]){
- let b=document.createElement('button');b.innerHTML=icon(ico)+label;b.onclick=()=>launch(p,key);$('.tools').append(b)
+ modal(esc(p.name),'<small>'+(s.open?'Вкладок · '+(s.tabs?.length??0)+'　Спят · '+(s.asleep??0):'Профиль закрыт')+'</small><div class="tools"></div><small>Прокси · '+esc(p.proxy||'Системная сеть')+'</small>')
+ for(const [label,ico,fn] of [['Прокси и приватность','network',()=>{dialog.close();edit(p);$('#network').open=true;$('#proxy').focus()}],['Настройки Luna','settings',()=>{dialog.close();openSettings()}],['Страница Codex','chart-pie',()=>launch(p,'usage')]]){
+ const b=document.createElement('button');b.innerHTML=icon(ico)+label;b.onclick=fn;$('.tools').append(b)
  }icons()
 }

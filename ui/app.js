@@ -89,7 +89,7 @@ function render() {
     if(status.open){
       const label=document.createElement('span')
       label.className='signal'
-      label.textContent=({on:'Защита включена',off:'Стандартный',partial:'Часть защиты недоступна',basic:'Без расширений',pending:'Нет связи с расширением'})[status.protection]||'Запущен'
+      label.textContent=({private:'Временный сеанс',on:'Защита включена',off:'Стандартный',partial:'Часть защиты недоступна',basic:'Без расширений',pending:'Нет связи с расширением'})[status.protection]||'Запущен'
       el.querySelector('.os').replaceChildren(label)
     }
     el.querySelector(".tool").onclick=()=>tools(p);el.querySelector(".icon").onclick = () => edit(p);
@@ -104,7 +104,6 @@ function render() {
   icons();
 }
 async function launch(p, route='home',tab=null,site=null) {
- if((state.basic||live[p.id]?.protection==='basic')&&route==='check')throw Error('Для проверки включите расширения и перезапустите профиль')
  
  await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
  dialog.close()
@@ -114,7 +113,7 @@ function limits(p){
  $('#detail').dataset.id=p.id
  $('#usage').onclick=()=>launch(p,'usage')
  $('#check').onclick=()=>{
- if(state.basic||live[p.id]?.protection==='basic'){ $('#error').textContent='Выключите режим без расширений и перезапустите профиль.';return } if(!p.poll){p.poll=true;save();if(live[p.id]?.open)return toast('Закройте и снова запустите профиль');return launch(p,'usage')}
+ if(!p.poll){p.poll=true;save();if(live[p.id]?.open)return toast('Закройте и снова запустите профиль');return launch(p,'usage')}
  if(!live[p.id]?.open)return launch(p,'usage')
  return launch(p,'check')
  }
@@ -171,7 +170,7 @@ function edit(old) {
             "</option>",
         )
         .join("") +
-      '</select><small>Пресет задаёт размер окна. Система и браузер остаются прежними.</small><label><input id="poll" type="checkbox" ' +
+      '</select><small>Пресет задаёт размер окна. Размер не меняет систему или IP.</small><details id="network" '+(p.proxy?'open':'')+'><summary>Сеть и приватность'+(p.proxy?' · Прокси':'')+'</summary><small>Прокси для этого профиля · HTTP, HTTPS, SOCKS5</small><input id="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://host:1080" value="'+esc(p.proxy||'')+'"><small>Пустое поле — системная сеть. Временный сеанс отключает ZIP-расширения. Настройки и скачанные файлы остаются. Без логина и пароля. Изменения вступят в силу после перезапуска профиля.</small>'+[['privateMode','Не сохранять сеанс после закрытия'],['tracking','Блокировать известные трекеры'],['cookies','Ограничить сторонние cookies'],['signals','Отправлять DNT и GPC'],['rtc','Ограничить WebRTC'],['media','Блокировать камеру и микрофон']].map(([key,title])=>'<label><input type="checkbox" data-net="'+key+'" '+((p.net?.[key]??(key!=='privateMode'&&state.privacy))?'checked':'')+'>'+title+'</label>').join('')+'</details><label><input id="poll" type="checkbox" ' +
       (p.poll ? "checked" : "") +
       ">Проверять лимиты Codex</label><b>Расширения</b>" +
       state.extensions
@@ -216,8 +215,10 @@ function edit(old) {
       p.photo = pic;
       mark();
     });
-  $("form").onsubmit = (e) => {
+  $("form").onsubmit = async (e) => {
     e.preventDefault();
+    try {p.proxy=await api('proxy',$('#proxy').value.trim())} catch(err){$('#network').open=true;$('#error').textContent=err.message;$('#proxy').focus();return}
+    p.net=Object.fromEntries([...document.querySelectorAll('[data-net]')].map(x=>[x.dataset.net,x.checked]))
     p.name = $("form>input").value.trim();
     p.device = $("select").selectedIndex;
     p.poll = $("#poll").checked;
@@ -234,7 +235,7 @@ function edit(old) {
   if (old)
     $(".danger").onclick = async () => {
       if (live[p.id]?.open) throw Error("Сначала закройте окно профиля");
-      if (confirm("Удалить профиль со всеми локальными паролями, закладками и данными сайтов?")) {
+      if (confirm("Удалить профиль и очистить данные сайтов?")) {
         await window.luna?.clear(p.id);
         save({ ...state, profiles: state.profiles.filter((x) => x !== old) });
       }
@@ -258,7 +259,7 @@ $("#extensions").onclick = function library() {
         .join("") +
       '<button class="wide" id="zip">' +
       icon("file-archive") +
-      'Импорт ZIP</button><small>Загружайте только проверенные расширения Manifest V3. Они могут читать данные сайтов. После изменения списка перезапустите профиль.</small><form><input required type="url" placeholder="Ссылка на Chrome Web Store"><button class="primary">Добавить ссылку</button></form><small>Установку из магазина нужно подтвердить в Chromium. ZIP подключается автоматически.</small>',
+      'Импорт ZIP</button><small>Загружайте только проверенные расширения Manifest V3. Они могут читать данные сайтов. После изменения списка перезапустите профиль.</small><form><input required type="url" placeholder="Ссылка на Chrome Web Store"><button class="primary">Добавить ссылку</button></form><small>Ссылка открывает страницу магазина. Доступна загрузка совместимых ZIP, установка из магазина не поддерживается.</small>',
   );
   const add = (e) => {
     state.extensions.push({ ...e, auto: true });

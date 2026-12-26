@@ -1,0 +1,384 @@
+const {app,BrowserWindow,WebContentsView,ipcMain,dialog,session,Menu}=require('electron')
+const path=require('node:path'),fs=require('node:fs'),{spawn}=require('node:child_process')
+const mac=process.platform==='darwin',bin=path.dirname(process.execPath)
+const base=app.isPackaged?__dirname:path.resolve(__dirname,'..')
+const root=app.isPackaged?path.join(bin,mac?'../../..':'.','Data'):process.env.LUNA_TEST_DATA||path.join(base,'Data')
+const exe=app.isPackaged?path.join(process.resourcesPath,process.platform==='win32'?'luna-core.exe':'luna-core'):process.env.LUNA_CORE||path.join(base,'target/release/luna')
+const ui=name=>path.join(base,'ui',name)
+const {configure}=require('./network')
+const {usage}=require(path.join(base,'extension/usage.js'))
+const {searchLink}=require(ui('engines.js'))
+const windows=new Map(),busy=new Set(),live={}
+const usageURL='https://chatgpt.com/codex/settings/usage',gpt='https://chatgpt.com/'
+const preload=path.join(__dirname,'bridge.js')
+let home
+function ident(id){if(!/^[a-f0-9-]{32,48}$/.test(id))throw Error('Неверный ID');return id}
+function profile(id){return session.fromPartition('persist:luna-'+ident(id))}
+function folder(id){return path.join(root,'addons',ident(id))}
+function core(op,value){return new Promise((resolve,reject)=>{
+ const c=spawn(exe,[op,root],{windowsHide:true})
+ let output=''
+ c.stdout.setEncoding('utf8');c.stdout.on('data',s=>output+=s)
+ c.on('error',reject);c.stdin.on('error',reject)
+ c.on('close',()=>{try{const result=JSON.parse(output);if(result?.error)throw Error(result.error);resolve(result)}catch(e){reject(e)}})
+ c.stdin.end(op==='zip'?Buffer.from(value):JSON.stringify(value??null))
+})}
+function send(){}
+function shell(opts){
+ const w=new BrowserWindow({backgroundColor:'#14142a',autoHideMenuBar:true,...opts,webPreferences:{preload,sandbox:true,contextIsolation:true}})
+ w.webContents.on('will-navigate',e=>e.preventDefault())
+ w.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+ return w
+}
+try{
+ fs.mkdirSync(root,{recursive:true,mode:0o700})
+ fs.accessSync(root,fs.constants.W_OK)
+ app.setPath('userData',root)
+ app.setPath('sessionData',root)
+}catch{
+ dialog.showErrorBox('Luna','Переместите распакованную папку Luna в «Документы». Для Data нужен доступ на запись.')
+ app.exit(1)
+}
+if(!app.requestSingleInstanceLock())app.quit()
+app.on('second-instance',()=>home?.focus())
+app.whenReady().then(()=>{
+ Menu.setApplicationMenu(mac?Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'windowMenu'}]):null)
+ home=shell({width:1280,height:890,minWidth:650,minHeight:550,title:'Luna'})
+ home.loadFile(ui('index.html')).then(async()=>{
+ if(process.env.LUNA_SMOKE!=='1')return
+ try{
+  for(let i=0;i<80;i++){
+   if(await home.webContents.executeJavaScript("document.querySelectorAll('article').length>0"))break
+   await new Promise(r=>setTimeout(r,150))
+  }
+  if(!await home.webContents.executeJavaScript("document.querySelectorAll('article').length>0"))throw Error("No dashboard")
+  const id=require('crypto').randomUUID()
+  await openProfile({id,name:"Smoke",net:{privateMode:true},start:'new',device:3,except:[],ext:[],proxy:"http://127.0.0.1:3128"})
+  const w=windows.get(id).w
+  const t=w.contentView.children[0].webContents
+  if(!t.getURL().endsWith('/blank.html'))await new Promise(r=>t.once('did-finish-load',r))
+  if(!t.getURL().endsWith('/blank.html')||t.session.isPersistent())throw Error('session')
+  const proxy=await t.session.resolveProxy('https://example.com')
+  if(!proxy.includes('127.0.0.1:3128'))throw Error(proxy)
+  fs.writeFileSync(path.join(root,'smoke-ok'),'dashboard, tab, memory session, proxy')
+  app.quit()
+ }catch(e){fs.writeFileSync(path.join(root,'smoke-error'),String(e));app.exit(1)}
+})
+ home.on('closed',()=>app.quit())
+})
+ipcMain.handle('luna',async(e,op,v)=>{
+ if(e.sender!==home.webContents||e.senderFrame!==home.webContents.mainFrame)throw Error('Forbidden')
+ if(['save','state','zip','proxy'].includes(op))return core(op,v)
+ if(op==='status')return live
+ if(op==='clear'){
+  if(windows.has(v)||busy.has(v))throw Error('Закройте профиль')
+  await profile(v).clearData();await profile(v).clearCache();const f=path.join(root,ident(v)+".bookmarks.json");if(fs.existsSync(f))fs.unlinkSync(f);return true
+ }
+ if(op==='open')return openProfile(v)
+ throw Error('Unsupported request')
+})
+function web(u){try{return ['http:','https:'].includes(new URL(u).protocol)}catch{return false}}
+async function openProfile(p){
+ const id=ident(p.id),old=windows.get(id)
+ if(old){old.w.focus();old.route(p);return}
+ if(busy.has(id))return
+ busy.add(id)
+ try{
+ p.proxy=await core('proxy',p.proxy||'')
+ const ses=p.net?.privateMode?session.fromPartition('private-'+require('crypto').randomUUID(),{cache:false}):profile(id)
+ const n=await configure(ses,p)
+    for (const e of ses.extensions.getAllExtensions())
+      ses.extensions.removeExtension(e.id);
+    for (const e of p.ext.filter(x=>!x.url&&!p.basic&&!n.privateMode))
+      await ses.extensions.loadExtension(folder(e.id));
+    const [width, height] = [
+      [1440, 900],
+      [1366, 768],
+      [430, 932],
+      [1180, 800],
+    ][p.device];
+    const w = shell({
+      width,
+      height,
+      minWidth: 390,
+      minHeight: 370,
+      title: "Luna · " + p.name,
+    });
+    const tabs = [],
+      state = (live[id] = { open: true, protection:n.privateMode?"private":n.tracking?"on":"off" });
+    const bookmarksFile=path.join(root,id+'.bookmarks.json')
+    let marks=[]
+    if(!n.privateMode && fs.existsSync(bookmarksFile))marks=JSON.parse(fs.readFileSync(bookmarksFile,'utf8'))
+    function toggleMark(){
+      const url=active.getURL()
+      if(!web(url))return
+      if(marks.some(x=>x.url===url))marks=marks.filter(x=>x.url!==url)
+      else marks.push({url,title:active.getTitle().slice(0,90)||url})
+      if(!n.privateMode)fs.writeFileSync(bookmarksFile,JSON.stringify(marks))
+      update()
+    }
+    let active,
+      reader,
+      readerView,
+      interval,
+      closing = false;
+    function update(focus = false) {
+      if (closing) return;
+      state.tabs=tabs.map(t=>({id:t.id,title:t.getTitle()||'Новая вкладка',asleep:!!t.sleeping}))
+      state.asleep=state.tabs.filter(t=>t.asleep).length
+      w.webContents.send("tabs", {
+        marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
+        name: p.name,
+        active: active?.id,
+        focus,
+        tabs: tabs.map((t) => ({
+          id: t.id,
+          title: t.sleeping?"☾ "+t.sleeping:t.getTitle(),
+          url: web(t.getURL())?t.getURL():"",
+        })),
+      });
+    }
+    function size() {
+      if (!active) return;
+      const [ww, hh] = w.getContentSize();
+      active.view.setBounds({ x: 0, y: 92, width: ww, height: hh - 92 });
+    }
+    function select(t) {
+      if (!t) return;
+      if (active) {active.lastSeen=Date.now();w.contentView.removeChildView(active.view)}
+      active = t;
+      if(t.sleeping){const url=t.sleeping;t.sleeping=null;load(t,url)}
+      w.contentView.addChildView(t.view);
+      size();
+      update();
+      t.focus();
+    }
+    function close(t) {
+      if (!t) return;
+      tabs.splice(tabs.indexOf(t), 1);
+      if (t === active) {
+        w.contentView.removeChildView(t.view);
+        active = null;
+        select(tabs.at(-1));
+      }
+      if(web(t.getURL())){closed.push(t.getURL());if(closed.length>20)closed.shift()}
+      t.close({waitForBeforeUnload:false});
+      if (!tabs.length) w.close();
+      else update();
+    }
+    function load(t, url) {
+      if (web(url)) t.loadURL(url).catch(() => {});
+    }
+    const closed=[]
+    function tab(url) {
+      if (closing) return;
+      const view = new WebContentsView({
+        webPreferences: {
+          session: ses,
+          sandbox: true,
+          contextIsolation: true,
+          nodeIntegration: false,
+        },
+      });
+      const t = view.webContents;
+      t.view = view;
+      if(n.rtc||p.proxy)t.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
+      t.on('did-fail-load',(_,code,msg,url,main)=>{if(main&&code!==-3&&active===t)w.webContents.send('notice',msg)})
+      t.on('context-menu',(_,d)=>{
+       const menu=[]
+       if(web(d.linkURL))menu.push({label:'Открыть в новой вкладке',click:()=>tab(d.linkURL)})
+       if(d.selectionText||d.isEditable)menu.push({role:'copy'})
+       if(d.isEditable)menu.push({role:'paste'})
+       menu.push({role:'selectAll'})
+       Menu.buildFromTemplate(menu).popup({window:w})
+      })
+      tabs.push(t);
+      view.setBackgroundColor("#14142a");
+      t.setWindowOpenHandler(({ url }) => {
+        if (web(url)) setImmediate(() => tab(url));
+        return { action: "deny" };
+      });
+      for (const key of ["will-navigate", "will-redirect"])
+        t.on(key, (e, u) => {
+          if (!web(u)) e.preventDefault();
+        });
+      for (const key of [
+        "page-title-updated",
+        "did-navigate",
+        "did-navigate-in-page",
+        "did-stop-loading",
+      ])
+        t.on(key, () => update());
+      if (p.device === 2)
+        t.on("dom-ready", () =>
+          t.enableDeviceEmulation({
+            screenPosition: "mobile",
+            screenSize: { width: 390, height: 844 },
+            viewSize: { width: 390, height: 844 },
+            deviceScaleFactor: 0,
+            scale: Math.min(
+              1,
+              w.getContentSize()[0] / 390,
+              (w.getContentSize()[1] - 92) / 844,
+            ),
+          }),
+        );
+      t.on("before-input-event", keys);
+      select(t);
+      if (url) load(t, url);
+      else {t.loadFile(ui('blank.html')).catch(()=>{});update(true)}
+    }
+    function keys(e, k) {
+      if (k.type !== "keyDown" || !(k.control || k.meta)) return;
+      if(k.shift&&k.key.toLowerCase()==='t'){e.preventDefault();if(closed.length)tab(closed.pop());return}
+      if(k.key==='Tab'){e.preventDefault();select(tabs[(tabs.indexOf(active)+(k.shift?-1:1)+tabs.length)%tabs.length]);return}
+      const a = { d:"mark",f:"find",k:"quick",t: "new", w: "close", l: "address", r: "reload" }[
+        k.key.toLowerCase()
+      ];
+      if (a) {
+        e.preventDefault();
+        action(a, active?.id);
+      }
+    }
+    function action(a, v) {
+      const t = tabs.find((x) => x.id === v);
+      switch (a) {
+        case "close":
+          close(t);
+          break;
+        case "select":
+          select(t);
+          break;
+        case "address":
+          w.webContents.focus();
+          update(true);
+          break;
+        case "new":
+          tab();
+          w.webContents.focus();
+          update(true);
+          break;
+        case "mark":return toggleMark()
+        case "marks":
+          Menu.buildFromTemplate(marks.length?marks.map(m=>({label:m.title,click:()=>tab(m.url)})):[{label:"Пока нет закладок",enabled:false}]).popup({window:w})
+          break
+        case "find":w.webContents.send("find");break
+        case "searchPage":if(v)active.findInPage(v);else active.stopFindInPage("clearSelection");break
+        case "settings":
+        case "quick":
+          home.show();home.focus();home.webContents.send("settings",a);break
+        case "home":
+          home.show();
+          home.focus();
+          break;
+        case "gpt":
+          tab(gpt);
+          break;
+        case "usage":
+          tab(usageURL);
+          break;
+        case "reload":
+          active.reload();
+          break;
+        case "back":
+          active.navigationHistory.goBack();
+          break;
+        case "forward":
+          active.navigationHistory.goForward();
+          break;
+        case "go": {
+          const s = v.trim();
+          if(s)load(active,web(s)?s:searchLink(p.engine,s))
+        }
+      }
+    }
+    async function poll() {
+      try {
+        await reader.loadURL(usageURL);
+        for (let i = 0; i < 15 && !closing; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          if (closing) return;
+          const text = await reader.executeJavaScript(
+            "location.origin==='https://chatgpt.com' && location.pathname==='/codex/settings/usage' ? document.body.innerText : ''",
+          );
+          const q = usage(text);
+          if (q) {
+            state.quota = { ...q, time: Date.now() };
+            state.message = "";
+            send();
+            return;
+          }
+        }
+      } catch {}
+      if (!closing) {
+        state.message = "Проверьте вход и формат страницы.";
+        delete state.quota;
+        send();
+      }
+    }
+    function route(req){
+      if(req.route==="tab")return action("select",req.tab)
+      if(req.route==="usage")return tab(usageURL)
+      if(req.route==="site"&&web(req.site))return tab(req.site)
+      if(req.route==="check"&&reader)return poll()
+    }
+    const timer=setInterval(async()=>{
+     if(!p.sleep||closing)return
+     for(const t of tabs){
+       if(t===active||t.sleeping||!web(t.getURL())||t.isAudible()||t.isLoading())continue
+       const host=new URL(t.getURL()).hostname
+       if(['meet.google.com','zoom.us','teams.microsoft.com','discord.com',...p.except].some(h=>host===h||host.endsWith('.'+h)))continue
+       try{
+        const safe=await t.executeJavaScript("!document.querySelector('input,textarea,form,[contenteditable],iframe,video,audio,canvas')&&!document.pictureInPictureElement")
+        if(safe&&active!==t&&!t.isDestroyed()&&Date.now()-t.lastSeen>=p.sleep*60000&&web(t.getURL())&&!t.isAudible()){
+         t.sleeping=t.getURL();await t.loadURL('about:blank');update()
+        }
+       }catch{}
+     }
+    },60000)
+    windows.set(id,{w,route});
+    send();
+    w.on("resize", size);
+    w.webContents.on("before-input-event", keys);
+    const listener = (e, a, v) => {
+      if (e.sender === w.webContents) action(a, v);
+    };
+    ipcMain.on("action", listener);
+    w.on("closed", () => {
+      closing = true;
+      clearInterval(interval);clearInterval(timer);
+      if(n.privateMode){ses.clearData().catch(()=>{});ses.closeAllConnections().catch(()=>{})}
+      ipcMain.off("action", listener);
+      for (const t of tabs) t.close();
+      reader?.close();
+      windows.delete(id);
+      delete live[id];
+      send();
+    });
+    await w.loadFile(ui('browser.html'));
+    for (const e of p.ext)
+      if (
+        e.url &&
+        new URL(e.url).origin === "https://chromewebstore.google.com"
+      )
+        tab(e.url);
+    if(['site','usage'].includes(p.route))route(p)
+    else tab(p.start==='new'?null:p.start==='search'?p.startUrl:gpt)
+    if (p.poll && !closing&&!n.privateMode) {
+      readerView = new WebContentsView({
+        webPreferences: {
+          session: ses,
+          sandbox: true,
+          backgroundThrottling: false,
+        },
+      });
+      reader = readerView.webContents;
+      if(n.rtc||p.proxy)reader.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
+      reader.setWindowOpenHandler(() => ({ action: "deny" }));
+      poll();
+      interval = setInterval(poll, 300000);
+    }
+  } finally {
+    busy.delete(id);
+  }
+}

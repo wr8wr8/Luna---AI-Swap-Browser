@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8" /><meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'self';style-src 'self' 'unsafe-inline'"
+/>
+<link rel="stylesheet" href="style.css" /><style>
+  body {
+    background: #14142a;
+    padding: 4px 10px;
+    overflow: hidden;
+  }
+  div,
+  form {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 42px;
+  }
+  button {
+    border: none;
+    background: none;
+    padding: 8px;
+    white-space: nowrap;
+  }
+  button:hover,
+  .current {
+    background: #ffffff18;
+  }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+  }
+  #tabs {
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: start;
+  }
+  #tabs button {
+    flex-shrink: 0;
+  }
+  input:not([type="checkbox"]) {
+    background: #09091a;
+    padding: 8px 14px;
+    flex: 1;
+  }
+  small {
+    max-width: 110px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+</style>
+<div>
+  <button title="Профили" data-a="home">
+    <i data-lucide="moon"></i><small></small>
+  </button>
+  <div id="tabs"></div>
+  <button data-a="new" title="Новая вкладка"><i data-lucide="plus"></i></button>
+</div>
+<form>
+  <button type="button" data-a="back"><i data-lucide="arrow-left"></i></button
+  ><button type="button" data-a="forward">
+    <i data-lucide="arrow-right"></i></button
+  ><button type="button" data-a="reload"><i data-lucide="rotate-cw"></i></button
+  ><input
+    placeholder="Поиск или адрес сайта"
+    autocomplete="off"
+    spellcheck="false"
+  /><button type="button" data-a="gpt">ChatGPT</button
+  ><button type="button" data-a="usage">Codex</button>
+<button title="Закладка" type="button" data-a="mark"><i data-lucide="star"></i></button><button title="Все закладки" type="button" data-a="marks"><i data-lucide="book-open"></i></button><button type="button" data-a="settings" title="Настройки"><i data-lucide="settings"></i></button></form><style>body{background:#101017}form>button{margin:0;width:auto}button{border-radius:11px}.current{background:#38314c}#tabs button{max-width:210px}#tabs button span:last-child{flex-shrink:0}form input:not([type=checkbox]){background:#22222b;border-color:#fff1;border-radius:22px}#error{position:absolute;top:50px;left:120px;padding:8px;background:#401b31;border-radius:10px}small{color:#c7baff}</style><div hidden id="error"></div>
+<style>.saved svg{fill:#c3abff;color:#c3abff}#finder:not([type=checkbox]){position:absolute;top:0;right:10px;width:280px;margin:2px;background:#282536}@media(max-width:630px){[data-a=gpt],[data-a=usage],small{display:none}}</style><input id="finder" hidden placeholder="Найти на странице · Esc">
+<script src="lucide.min.js"></script>
+<script src="browser.js"></script>

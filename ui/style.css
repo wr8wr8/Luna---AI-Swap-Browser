@@ -392,3 +392,4 @@ article{width:min(304px,29vw);padding:19px 22px 22px;background:linear-gradient(
 h4{margin:18px auto 4px;color:var(--accent)}.tools button,#results button{width:100%;justify-content:start;margin:6px auto}#results button{justify-content:space-between;padding:10px}#results button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#results small{margin:0;white-space:nowrap}#results{max-height:48vh;overflow:auto}#add{margin-top:28px}
 @media(max-width:900px){article{width:286px}}
 .signal{color:#d8d1ff;font-size:12px}
+#network{background:#ffffff09;border:1px solid #fff2;padding:13px;border-radius:14px}summary{cursor:pointer;color:var(--accent);font-weight:bold}#network label{font-size:13px;margin:9px auto}
