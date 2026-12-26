@@ -326,6 +326,25 @@ fn run() -> Result<()> {
         .map(PathBuf::from)
         .unwrap_or_else(|| here.join(rel));
     let root = portable_root(here, cfg!(target_os = "macos"))?;
+    #[cfg(target_os = "macos")]
+    let root = if here
+        .components()
+        .any(|c| c.as_os_str() == "AppTranslocation")
+        || fs::create_dir_all(&root).is_err()
+    {
+        let result=Command::new("/usr/bin/osascript").args(["-e",r#"POSIX path of (choose folder with prompt "Выберите папку с Luna.app для хранения Data / Select the Luna folder for portable data")"#]).output()?;
+        if !result.status.success() {
+            return Ok(());
+        }
+        let folder = String::from_utf8(result.stdout)?;
+        let path = Path::new(folder.trim_end());
+        if !path.is_absolute() {
+            return Err("Invalid folder".into());
+        }
+        path.join("Data")
+    } else {
+        root
+    };
     fs::create_dir_all(&root)?;
     #[cfg(unix)]
     {
@@ -426,6 +445,9 @@ fn run() -> Result<()> {
 fn main() {
     if let Err(e) = run() {
         eprintln!("{e}");
+        #[cfg(target_os="macos")]
+        let _=Command::new("/usr/bin/osascript").args(["-e",r#"display alert "Luna" message "Не удалось запустить браузер. Переместите распакованную папку в Документы и проверьте доступ на запись." as critical"#]).status();
+        #[cfg(not(target_os = "macos"))]
         if let Ok(p) = env::current_exe() {
             let _ = fs::write(p.with_file_name("Luna-error.txt"), e.to_string());
         }

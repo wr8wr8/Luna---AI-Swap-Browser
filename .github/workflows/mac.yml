@@ -1,0 +1,67 @@
+name: macOS portable signing and launch test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mac.yml']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-darwin
+          cargo test --release --locked
+          node --test test.cjs
+          cargo build --release --locked --target aarch64-apple-darwin
+          mkdir -p ../engines
+          curl -fsSL --retry 3 https://storage.googleapis.com/chromium-browser-snapshots/Mac_Arm/1782490/chrome-mac.zip -o ../engines/Mac_Arm.zip
+          echo "475c6600e3d493fb820bb4ad33d371571c120445679be1580c74dc3f0f5d3735  ../engines/Mac_Arm.zip" | shasum -a 256 -c -
+          python3 package.py mac-arm64
+          mkdir stage check
+          ditto -x -k ../Luna-0.3-Portable-mac-arm64.zip stage
+          cd stage
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 0.3.1' -c 'Set :CFBundleVersion 4' Luna.app/Contents/Info.plist
+          codesign --force --deep --sign - --timestamp=none Luna.app/Contents/Resources/chrome-mac/Chromium.app
+          codesign --force --sign - --timestamp=none Luna.app
+          codesign --verify --deep --strict --verbose=2 Luna.app
+          cd ..
+          ditto -c -k stage Luna-0.3.1-Portable-mac-arm64.zip
+          ditto -x -k Luna-0.3.1-Portable-mac-arm64.zip check
+          cd check
+          codesign --verify --deep --strict --verbose=2 Luna.app
+          open -n Luna.app
+          for i in {1..45}; do
+            if test -s Data/settings.json; then
+              python3 -c 'import json;assert len(json.load(open("Data/settings.json"))["profiles"])==3'
+              sleep 5
+              pgrep -x Luna
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mac-arm64
+          path: Luna-0.3.1-Portable-mac-arm64.zip
+          compression-level: 0
+  attach:
+    needs: mac
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: mac-arm64
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release upload v0.3.1 *.zip SHA256SUMS.txt
