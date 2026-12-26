@@ -1,44 +1,89 @@
-const $ = (s) => document.querySelector(s),
-  field = $("input");
-document
-  .querySelectorAll("[data-a]")
-  .forEach((b) => (b.onclick = () => bar.send(b.dataset.a)));
-$("form").onsubmit = (e) => {
-  e.preventDefault();
-  bar.send("go", field.value);
-  field.blur();
-};
-field.onfocus = () => field.select();
-let current;
-bar.update(({ name, tabs, active, focus,marked,proxy,privateMode }) => {
-  document.querySelector("[data-a=mark]").classList.toggle("saved",marked);
-  $("small").textContent = (privateMode?"◐ ":"")+(proxy?"↔ ":"")+name;
-  $("#tabs").replaceChildren();
-  for (const t of tabs) {
-    const b = document.createElement("button"),
-      label = document.createElement("span"),
-      x = document.createElement("span");
-    label.textContent = t.title || "Новая вкладка";
-    x.textContent = "×";
-    b.append(label, x);
-    b.onclick = (e) => bar.send(e.target === x ? "close" : "select", t.id);
-    if (t.id === active) {
-      b.className = "current";
-      if (document.activeElement !== field || current !== active)
-        field.value = t.url;
-      current = active;
-    }
-    $("#tabs").append(b);
-  }
-  if (focus) {
-    field.focus();
-    field.select();
-  }
-});
-lucide.createIcons();
-bar.notice(text=>{$('#error').textContent=text;$('#error').hidden=false;setTimeout(()=>$('#error').hidden=true,4200)})
+const $ = s => document.querySelector(s)
+const strip = $('#tabs'), field = $('form input'), finder = $('#finder')
+const control = name => $(`[data-a="${name}"]`)
+lucide.createIcons()
+lucide.createIcons({root: $('template').content})
+document.querySelectorAll('[data-a]').forEach(button => {
+  button.onclick = () => bar.send(button.dataset.a)
+})
+const compact = matchMedia('(max-width:620px)')
+let current, address = '', timeout, provider
+function hint() {
+  field.placeholder = compact.matches ? 'Поиск или адрес' : 'Поиск в ' + provider + ' или адрес сайта'
+}
+compact.onchange = hint
+field.onblur = () => {field.value = address}
+$('form').onsubmit = event => {
+  event.preventDefault()
+  bar.send('go', field.value)
+  field.blur()
+}
+field.onfocus = () => field.select()
+field.onkeydown = e => {
+  if (e.key === 'Escape') {field.value = address; field.blur()}
+}
+strip.onwheel = e => {if (e.deltaY) strip.scrollLeft += e.deltaY}
 
-const finder=$('#finder')
-bar.find(()=>{finder.hidden=false;finder.focus();finder.select()})
-finder.oninput=()=>bar.send('searchPage',finder.value)
-finder.onkeydown=e=>{if(e.key==='Escape'){finder.hidden=true;bar.send('searchPage','')}if(e.key==='Enter')finder.oninput()}
+function createTab(id) {
+  const item = $('template').content.firstElementChild.cloneNode(true)
+  item.id = 'tab-' + id
+  item.onclick = e => bar.send(e.target.closest('button') ? 'close' : 'select', id)
+  item.onkeydown = e => {
+    if (e.target === item && ['Enter',' '].includes(e.key)) bar.send('select',id)
+  }
+  item.onauxclick = e => {if (e.button === 1) bar.send('close', id)}
+  item.ondragstart = e => e.dataTransfer.setData('application/x-luna-tab',String(id))
+  item.ondragover = e => e.preventDefault()
+  item.ondrop = e => {
+    e.preventDefault()
+    bar.send('move',[Number(e.dataTransfer.getData('application/x-luna-tab')),id])
+  }
+  return item
+}
+
+bar.update(({name, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+  document.body.classList.toggle('mac', mac)
+  control('back').disabled = !back
+  control('forward').disabled = !forward
+  control('reload').classList.toggle('loading', loading)
+  control('reload').title = loading ? 'Остановить' : 'Обновить'
+  control('mark').classList.toggle('saved', marked)
+  control('mark').title = marked ? 'Удалить закладку' : 'Добавить закладку'
+  control('privacy').classList.toggle('protected',tracking)
+  control('privacy').title = 'Защита профиля' + (proxy ? ' · Прокси' : '')
+  control('home').classList.toggle('private',privateMode)
+  control('home').title = name + (privateMode ? ' · Приватный режим' : '') + ' · Все профили'
+  if ($('img').getAttribute('src') !== avatar) $('img').src = avatar
+  provider = engine
+  hint()
+  const keep = new Set()
+  tabs.forEach(({id,title,url}, i) => {
+    const item = $('#tab-' + id) || createTab(id)
+    keep.add(item)
+    if (strip.children[i] !== item) strip.insertBefore(item, strip.children[i] || null)
+    item.setAttribute('aria-selected', id === active)
+    item.querySelector('span').textContent = item.title = title || 'Новая вкладка'
+    item.classList.toggle('site', !!url)
+    if (id === active) {
+      if (current !== id || document.activeElement !== field || field.value === address) field.value = url
+      address = url
+      control('mark').disabled = !url
+      if (current !== id) item.scrollIntoView({inline:'nearest'})
+      current = id
+    }
+  })
+  for (const item of [...strip.children]) if (!keep.has(item)) item.remove()
+  if (focus) {field.focus(); field.select()}
+})
+bar.notice(text => {
+  clearTimeout(timeout)
+  $('#error').textContent = text
+  $('#error').hidden = false
+  timeout = setTimeout(() => $('#error').hidden = true,4200)
+})
+bar.find(() => {finder.hidden=false;finder.focus();finder.select()})
+finder.oninput = () => bar.send('searchPage',finder.value)
+finder.onkeydown = e => {
+  if (e.key === 'Escape') {finder.hidden=true;bar.send('searchPage','')}
+  if (e.key === 'Enter') finder.oninput()
+}

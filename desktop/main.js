@@ -56,8 +56,8 @@ app.whenReady().then(()=>{
   await openProfile({id,name:"Smoke",net:{privateMode:true},start:'new',device:3,except:[],ext:[],proxy:"http://127.0.0.1:3128"})
   const w=windows.get(id).w
   const t=w.contentView.children[0].webContents
-  if(!t.getURL().endsWith('/blank.html'))await new Promise(r=>t.once('did-finish-load',r))
-  if(!t.getURL().endsWith('/blank.html')||t.session.isPersistent())throw Error('session')
+  if(!t.getURL().split('?')[0].endsWith('/blank.html'))await new Promise(r=>t.once('did-finish-load',r))
+  if(!t.getURL().split('?')[0].endsWith('/blank.html')||t.session.isPersistent())throw Error('session')
   const proxy=await t.session.resolveProxy('https://example.com')
   if(!proxy.includes('127.0.0.1:3128'))throw Error(proxy)
   fs.writeFileSync(path.join(root,'smoke-ok'),'dashboard, tab, memory session, proxy')
@@ -78,6 +78,7 @@ ipcMain.handle('luna',async(e,op,v)=>{
  throw Error('Unsupported request')
 })
 function web(u){try{return ['http:','https:'].includes(new URL(u).protocol)}catch{return false}}
+const toolbarHeight = 88
 async function openProfile(p){
  const id=ident(p.id),old=windows.get(id)
  if(old){old.w.focus();old.route(p);return}
@@ -101,6 +102,7 @@ async function openProfile(p){
       width,
       height,
       minWidth: 390,
+      ...(mac ? {titleBarStyle:'hiddenInset',trafficLightPosition:{x:14,y:14}} : {}),
       minHeight: 370,
       title: "Luna · " + p.name,
     });
@@ -128,7 +130,12 @@ async function openProfile(p){
       state.asleep=state.tabs.filter(t=>t.asleep).length
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
-        name: p.name,
+        name: p.name, mac, engine:p.engine || 'DuckDuckGo',
+        avatar: p.photo || 'p'+(p.avatar || 0)+'.png',
+        tracking: !!n.tracking,
+        back: active?.navigationHistory.canGoBack(),
+        forward: active?.navigationHistory.canGoForward(),
+        loading: active?.isLoading(),
         active: active?.id,
         focus,
         tabs: tabs.map((t) => ({
@@ -141,7 +148,7 @@ async function openProfile(p){
     function size() {
       if (!active) return;
       const [ww, hh] = w.getContentSize();
-      active.view.setBounds({ x: 0, y: 92, width: ww, height: hh - 92 });
+      active.view.setBounds({ x: 0, y: toolbarHeight, width: ww, height: hh - toolbarHeight });
     }
     function select(t) {
       if (!t) return;
@@ -206,6 +213,7 @@ async function openProfile(p){
         "page-title-updated",
         "did-navigate",
         "did-navigate-in-page",
+        "did-start-loading",
         "did-stop-loading",
       ])
         t.on(key, () => update());
@@ -219,14 +227,14 @@ async function openProfile(p){
             scale: Math.min(
               1,
               w.getContentSize()[0] / 390,
-              (w.getContentSize()[1] - 92) / 844,
+              (w.getContentSize()[1] - toolbarHeight) / 844,
             ),
           }),
         );
       t.on("before-input-event", keys);
       select(t);
       if (url) load(t, url);
-      else {t.loadFile(ui('blank.html')).catch(()=>{});update(true)}
+      else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo'}}).catch(()=>{});update(true)}
     }
     function keys(e, k) {
       if (k.type !== "keyDown" || !(k.control || k.meta)) return;
@@ -243,6 +251,37 @@ async function openProfile(p){
     function action(a, v) {
       const t = tabs.find((x) => x.id === v);
       switch (a) {
+        case "move": {
+          const from = tabs.findIndex(x=>x.id===v[0])
+          const to = tabs.findIndex(x=>x.id===v[1])
+          if(from>=0 && to>=0 && from!==to){
+            tabs.splice(to,0,tabs.splice(from,1)[0])
+            update()
+          }
+          return
+        }
+        case "list":
+          return Menu.buildFromTemplate(tabs.map(x=>({
+            label:(x.sleeping||x.getTitle()||'Новая вкладка').slice(0,80).replaceAll('&','&&'),
+            type:'radio',checked:x===active,click:()=>select(x)
+          }))).popup({window:w})
+        case "privacy":
+          return Menu.buildFromTemplate([
+            {label:n.tracking?'Блокировка трекеров включена':'Блокировка трекеров выключена',enabled:false},
+            {label:p.proxy?'Прокси настроен':'Без прокси профиля',enabled:false},
+            {label:n.privateMode?'Приватный сеанс':'Постоянный сеанс',enabled:false},
+            {label:'Управление профилями',click:()=>action('home')}
+          ]).popup({window:w})
+        case "menu": {
+          const entry = (label,key)=>({label,click:()=>action(key)})
+          return Menu.buildFromTemplate([
+            entry('Новая вкладка','new'),
+            {label:'Восстановить вкладку',enabled:!!closed.length,click:()=>tab(closed.pop())},
+            entry('Найти на странице','find'),entry('Закладки','marks'),
+            {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты Codex','usage'),
+            {type:'separator'},entry('Все профили','home'),entry('Настройки','settings')
+          ]).popup({window:w})
+        }
         case "close":
           close(t);
           break;
@@ -262,7 +301,7 @@ async function openProfile(p){
         case "marks":
           Menu.buildFromTemplate(marks.length?marks.map(m=>({label:m.title,click:()=>tab(m.url)})):[{label:"Пока нет закладок",enabled:false}]).popup({window:w})
           break
-        case "find":w.webContents.send("find");break
+        case "find":w.webContents.focus();w.webContents.send("find");break
         case "searchPage":if(v)active.findInPage(v);else active.stopFindInPage("clearSelection");break
         case "settings":
         case "quick":
@@ -278,7 +317,7 @@ async function openProfile(p){
           tab(usageURL);
           break;
         case "reload":
-          active.reload();
+          if(active.isLoading()) active.stop(); else active.reload();
           break;
         case "back":
           active.navigationHistory.goBack();

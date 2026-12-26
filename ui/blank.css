@@ -1,0 +1,23 @@
+@font-face{font-family:Manrope;src:url(manrope-latin-500-normal.woff2)}
+@font-face{font-family:Manrope;src:url(manrope-cyrillic-500-normal.woff2);unicode-range:U+0400-04FF}
+body{margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:linear-gradient(#06061f33,#07051a29),url(dusk.webp) center/cover #191830;color:white;font:14px Manrope,system-ui}
+body.plain{background:#19191f}
+main{width:min(590px,90vw);padding-bottom:12vh}
+time{font-size:clamp(64px,12vh,110px);line-height:1.15;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#date{margin:6px 0 clamp(20px,5vh,50px);font-size:16px;color:#eeebff}
+form,nav,a,button,footer,span{display:flex;align-items:center;justify-content:center;gap:10px}
+form,a,#theme{background:#11102773;border:1px solid #ffffff36;backdrop-filter:blur(24px);box-shadow:0 6px 25px #07062118;border-radius:32px}
+form{height:54px;padding:0 9px 0 21px;color:#e0dafa}
+form:focus-within{border-color:#e4daff;background:#121124aa}
+input,button{background:none;border:none;color:white;font:inherit}
+input{flex:1;min-width:0;outline:none;font-size:15px}
+input::placeholder{color:#e2dff4}
+svg{width:19px;height:19px;stroke-width:1.8}
+button{border-radius:50%;width:36px;height:36px;cursor:pointer;background:#ffffff1a}
+nav{margin-top:20px}
+a{padding:10px 16px;text-decoration:none;color:white;font-size:13px}
+a svg{width:16px;height:16px}
+a:hover,button:hover,#theme:hover{background:#302849b0}
+footer{position:absolute;bottom:20px;left:24px;right:24px;justify-content:space-between;font-size:17px}
+@media(max-width:450px){a{padding:9px;gap:5px}input{font-size:13px}}
+@media(max-height:440px){footer{display:none}main{padding:0}}

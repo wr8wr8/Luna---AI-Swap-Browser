@@ -1,2 +1,26 @@
-<!doctype html><meta charset="utf-8"><title>Новая вкладка</title><link rel="stylesheet" href="style.css"><style>main{margin-top:27vh}strong{justify-content:center;font-size:52px}strong svg{height:65px;width:65px}a{color:white;text-decoration:none;padding:10px 24px;border-radius:26px;border:1px solid #fff4;background:#15153055;margin:5px}p{margin:24px auto 42px}</style>
-<div id="sky"></div><main><strong><svg viewBox="0 0 42 42"><path fill="currentColor" d="M27 1A20 20 0 1 0 41 25 17 17 0 0 1 27 1"/></svg>Luna</strong><p>Введите запрос или адрес сайта в строку сверху</p><a href="https://chatgpt.com/">ChatGPT</a><a href="https://chatgpt.com/codex/settings/usage">Codex</a></main>
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Новая вкладка</title>
+<link rel="stylesheet" href="blank.css">
+<main>
+  <time></time>
+  <div id="date"></div>
+  <form>
+    <i data-lucide="search"></i>
+    <input aria-label="Поиск или адрес сайта" autocomplete="off">
+    <button title="Перейти"><i data-lucide="arrow-right"></i></button>
+  </form>
+  <nav>
+    <a href="https://chatgpt.com/"><i data-lucide="message-circle"></i>ChatGPT</a>
+    <a href="https://chatgpt.com/codex/settings/usage"><i data-lucide="terminal"></i>Codex</a>
+    <a href="https://github.com/"><i data-lucide="code-2"></i>GitHub</a>
+  </nav>
+</main>
+<footer><span><svg viewBox="0 0 42 42"><path fill="currentColor" d="M27 1A20 20 0 1 0 41 25 17 17 0 0 1 27 1"/></svg>Luna</span>
+<button id="theme" title="Сменить фон"><i data-lucide="image"></i></button></footer>
+<script src="lucide.min.js"></script>
+<script src="engines.js"></script>
+<script src="blank.js"></script>
+</html>
