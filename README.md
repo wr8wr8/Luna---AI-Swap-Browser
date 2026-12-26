@@ -10,6 +10,8 @@
 Keep work, personal and test accounts signed in side by side. Luna launches each Chromium profile in a separate window with its own cookies, history and extensions.
 </div>
 
+> [**Luna 0.4 Portable** · Try the embedded browser beta · Per-profile proxies and private sessions](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
+
 ## Downloads
 
 | Platform | Processor | Portable build |
