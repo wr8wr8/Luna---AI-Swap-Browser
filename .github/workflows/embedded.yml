@@ -2,6 +2,7 @@ name: Embedded portable preview
 on:
   push:
     branches: [embedded-0.4]
+    paths-ignore: [".github/workflows/intel.yml", "docs/**", "README*.md"]
   workflow_dispatch:
 permissions:
   contents: read
