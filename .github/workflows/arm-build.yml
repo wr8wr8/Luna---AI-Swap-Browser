@@ -43,9 +43,9 @@ jobs:
           ditto -x -k Luna-0.4-Portable-mac-arm64.zip check
           cd check
           codesign --verify --deep --strict Luna.app
-          lipo -verify_arch arm64 Luna.app/Contents/MacOS/Luna
-          lipo -verify_arch arm64 Luna.app/Contents/Resources/luna-core
-          lipo -verify_arch arm64 "Luna.app/Contents/Frameworks/Electron Framework.framework/Electron Framework"
+          lipo Luna.app/Contents/MacOS/Luna -verify_arch arm64
+          lipo Luna.app/Contents/Resources/luna-core -verify_arch arm64
+          lipo "Luna.app/Contents/Frameworks/Electron Framework.framework/Electron Framework" -verify_arch arm64
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
