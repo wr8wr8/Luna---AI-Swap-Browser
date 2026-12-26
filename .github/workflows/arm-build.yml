@@ -1,0 +1,79 @@
+name: Cross-build Apple Silicon on Mac
+on:
+  push:
+    branches: [build/portable-arm64]
+    paths-ignore: [".github/workflows/intel.yml", "docs/**", "README*.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15-intel, platform: darwin, arch: arm64, target: aarch64-apple-darwin, suffix: ''}
+          - {os: windows-latest, platform: win32, arch: x64, target: x86_64-pc-windows-msvc, suffix: '.exe'}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Build and package
+        shell: bash
+        run: |
+          set -eu
+          rustup target add ${{ matrix.target }}
+          cargo test --release --locked
+          node --test test.cjs
+          cargo build --release --locked --target ${{ matrix.target }}
+          cp target/${{ matrix.target }}/release/luna${{ matrix.suffix }} luna-core${{ matrix.suffix }}
+          cp -R ui desktop/
+          mkdir desktop/extension
+          cp extension/usage.js desktop/extension/
+          npm exec --yes --package=@electron/packager@20.3.1 -- electron-packager desktop Luna --platform=${{ matrix.platform }} --arch=${{ matrix.arch }} --electron-version=42.11.18 --no-prune --icon=luna --extra-resource=luna-core${{ matrix.suffix }} --out=dist --app-bundle-id=app.luna.embedded
+      - if: runner.os == 'macOS'
+        run: |
+          cd dist/Luna-darwin-arm64
+          codesign --force --deep --sign - --timestamp=none Luna.app
+          codesign --verify --deep --strict Luna.app
+          ditto -c -k --keepParent Luna.app ../../Luna-0.4-Portable-mac-arm64.zip
+          cd ../..
+          ditto -x -k Luna-0.4-Portable-mac-arm64.zip check
+          cd check
+          codesign --verify --deep --strict Luna.app
+          lipo -verify_arch arm64 Luna.app/Contents/MacOS/Luna
+          lipo -verify_arch arm64 Luna.app/Contents/Resources/luna-core
+          lipo -verify_arch arm64 "Luna.app/Contents/Frameworks/Electron Framework.framework/Electron Framework"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          7z a -tzip -mx=3 Luna-0.4-Portable-windows-x64.zip ./dist/Luna-win32-x64
+          $env:LUNA_SMOKE="1"
+          $p=Start-Process ./dist/Luna-win32-x64/Luna.exe -PassThru
+          if (!$p.WaitForExit(60000)) { throw "Timeout" }
+          if (Test-Path ./dist/Luna-win32-x64/Data/smoke-error) { Get-Content ./dist/Luna-win32-x64/Data/smoke-error }
+          Get-Content ./dist/Luna-win32-x64/Data/smoke-ok
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.platform }}
+          path: 'Luna-0.4-Portable-*.zip'
+          compression-level: 0
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum *.zip > SHA256SUMS.txt
+          if ! gh release view v0.4.0-beta.1 --json assets --jq '.assets[].name' | grep -q 'mac-arm64.zip'; then
+            gh release upload v0.4.0-beta.1 *.zip SHA256SUMS.txt
+          fi
