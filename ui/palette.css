@@ -1,0 +1,12 @@
+body{--accent:#b9abff}
+body[data-palette=ink]{--base:#08090b;--panel:#16171a}
+body[data-palette=ocean]{--base:#0c1924;--panel:#152b3c}
+body[data-palette=plum]{--base:#211927;--panel:#35273e}
+body[data-accent=mint]{--accent:#7ae3c6}
+body[data-accent=blue]{--accent:#8cc8ff}
+body[data-accent=peach]{--accent:#ffba94}
+body[data-accent=rose]{--accent:#ffa7cd}
+body.plain{background:var(--base,#19191f)}
+main form:focus-within{border-color:var(--accent)}
+main nav a svg,footer span svg{color:var(--accent)}
+[hidden]{display:none!important}

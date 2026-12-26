@@ -48,3 +48,11 @@ img{border-radius:50%;object-fit:cover}
 @media(max-width:620px){
   [role=tab]{min-width:158px;padding-left:9px;gap:6px;font-size:12px}
 }
+[role=tab]:not(.pinned)>.lucide-pin,[role=tab]:not(.muted)>.lucide-volume-x,
+[role=tab]:is(.muted,.pinned)>:is(.lucide-moon,.lucide-globe){display:none}
+[role=tab].pinned>.lucide-pin{color:var(--accent);fill:currentColor;width:14px}
+[role=tab].muted>.lucide-volume-x{color:#ffb595}
+[role=tab].pinned{width:152px}
+[role=tab][aria-selected=true]{box-shadow:inset 0 2px var(--accent)}
+body,form{background:var(--base,#19191f)}
+.protected svg{fill:color-mix(in srgb,var(--accent) 18%,transparent)}

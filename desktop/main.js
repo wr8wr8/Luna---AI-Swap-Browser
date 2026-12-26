@@ -1,3 +1,5 @@
+const {cleanLink} = require('./privacy')
+const {clipboard} = require('electron')
 const {app,BrowserWindow,WebContentsView,ipcMain,dialog,session,Menu}=require('electron')
 const path=require('node:path'),fs=require('node:fs'),{spawn}=require('node:child_process')
 const mac=process.platform==='darwin',bin=path.dirname(process.execPath)
@@ -106,6 +108,7 @@ async function openProfile(p){
       minHeight: 370,
       title: "Luna · " + p.name,
     });
+    const appearance = p.appearance || {}
     const tabs = [],
       state = (live[id] = { open: true, protection:n.privateMode?"private":n.tracking?"on":"off" });
     const bookmarksFile=path.join(root,id+'.bookmarks.json')
@@ -130,7 +133,7 @@ async function openProfile(p){
       state.asleep=state.tabs.filter(t=>t.asleep).length
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
-        name: p.name, mac, engine:p.engine || 'DuckDuckGo',
+        name: p.name, mac, appearance, engine:p.engine || 'DuckDuckGo',
         avatar: p.photo || 'p'+(p.avatar || 0)+'.png',
         tracking: !!n.tracking,
         back: active?.navigationHistory.canGoBack(),
@@ -139,7 +142,7 @@ async function openProfile(p){
         active: active?.id,
         focus,
         tabs: tabs.map((t) => ({
-          id: t.id,
+          id: t.id, pinned:!!t.pinned, muted:t.isAudioMuted(),
           title: t.sleeping?"☾ "+t.sleeping:t.getTitle(),
           url: web(t.getURL())?t.getURL():"",
         })),
@@ -162,13 +165,16 @@ async function openProfile(p){
     }
     function close(t) {
       if (!t) return;
-      tabs.splice(tabs.indexOf(t), 1);
+      const index=tabs.indexOf(t)
+      if(index<0)return
+      tabs.splice(index, 1);
       if (t === active) {
         w.contentView.removeChildView(t.view);
         active = null;
-        select(tabs.at(-1));
+        select(tabs[index] || tabs.at(-1));
       }
-      if(web(t.getURL())){closed.push(t.getURL());if(closed.length>20)closed.shift()}
+      const restore=t.sleeping||t.getURL()
+      if(web(restore)){closed.push(restore);if(closed.length>20)closed.shift()}
       t.close({waitForBeforeUnload:false});
       if (!tabs.length) w.close();
       else update();
@@ -177,6 +183,39 @@ async function openProfile(p){
       if (web(url)) t.loadURL(url).catch(() => {});
     }
     const closed=[]
+    function tabMenu(target) {
+      if(!target)return
+      const right=tabs.slice(tabs.indexOf(target)+1).filter(x=>!x.pinned)
+      const items=[
+        {label:target.pinned?'Открепить вкладку':'Закрепить вкладку',click:()=>{
+          const i=tabs.indexOf(target)
+          if(i<0)return
+          tabs.splice(i,1)
+          target.pinned=!target.pinned
+          tabs.splice(tabs.filter(x=>x.pinned).length,0,target)
+          update()
+        }},
+        {label:target.isAudioMuted()?'Включить звук':'Выключить звук',click:()=>{
+          if(target.isDestroyed())return
+          target.setAudioMuted(!target.isAudioMuted())
+          update()
+        }},
+        {label:'Дублировать вкладку',click:()=>{
+          if(!target.isDestroyed())tab(target.sleeping|| (web(target.getURL())?target.getURL():null))
+        }},
+        {type:'separator'},
+        {label:'Закрыть вкладки справа',enabled:!!right.length,click:()=>{
+          for(const x of right.reverse())if(!x.pinned)close(x)
+        }},
+        {label:'Закрыть вкладку',click:()=>close(target)}
+      ]
+      Menu.buildFromTemplate(items).popup({window:w})
+    }
+    function zoom(delta) {
+      const percent=delta?Math.round(active.getZoomFactor()*100)+delta:100
+      active.setZoomFactor(Math.min(300,Math.max(50,percent))/100)
+      w.webContents.send('notice','Масштаб · '+Math.round(active.getZoomFactor()*100)+'%')
+    }
     function tab(url) {
       if (closing) return;
       const view = new WebContentsView({
@@ -194,6 +233,12 @@ async function openProfile(p){
       t.on('context-menu',(_,d)=>{
        const menu=[]
        if(web(d.linkURL))menu.push({label:'Открыть в новой вкладке',click:()=>tab(d.linkURL)})
+       const link=web(d.linkURL)?d.linkURL:t.getURL()
+       if(web(link))menu.push({label:'Копировать ссылку без меток',click:()=>clipboard.writeText(cleanLink(link))})
+       if(d.selectionText?.trim()&&!d.isEditable)menu.push({
+         label:'Искать выделенное в '+(p.engine||'DuckDuckGo'),
+         click:()=>tab(searchLink(p.engine,d.selectionText.trim(),true))
+       })
        if(d.selectionText||d.isEditable)menu.push({role:'copy'})
        if(d.isEditable)menu.push({role:'paste'})
        menu.push({role:'selectAll'})
@@ -202,7 +247,8 @@ async function openProfile(p){
       tabs.push(t);
       view.setBackgroundColor("#14142a");
       t.setWindowOpenHandler(({ url }) => {
-        if (web(url)) setImmediate(() => tab(url));
+        if (n.popups) n.stats.blocked++
+        else if (web(url)) setImmediate(() => tab(url));
         return { action: "deny" };
       });
       for (const key of ["will-navigate", "will-redirect"])
@@ -234,10 +280,19 @@ async function openProfile(p){
       t.on("before-input-event", keys);
       select(t);
       if (url) load(t, url);
-      else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo'}}).catch(()=>{});update(true)}
+      else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo',clock:appearance.clock||'24',links:appearance.links||'all',palette:appearance.palette||'graphite',accent:appearance.accent||'violet'}}).catch(()=>{});update(true)}
     }
     function keys(e, k) {
       if (k.type !== "keyDown" || !(k.control || k.meta)) return;
+      if(!k.alt&&!k.shift&&/^[1-9]$/.test(k.key)){
+        e.preventDefault()
+        select(k.key==='9'?tabs.at(-1):tabs[Number(k.key)-1])
+        return
+      }
+      if(['+','=','-','0'].includes(k.key)){
+        e.preventDefault()
+        return zoom(k.key==='0'?0:k.key==='-'?-10:10)
+      }
       if(k.shift&&k.key.toLowerCase()==='t'){e.preventDefault();if(closed.length)tab(closed.pop());return}
       if(k.key==='Tab'){e.preventDefault();select(tabs[(tabs.indexOf(active)+(k.shift?-1:1)+tabs.length)%tabs.length]);return}
       const a = { d:"mark",f:"find",k:"quick",t: "new", w: "close", l: "address", r: "reload" }[
@@ -251,10 +306,11 @@ async function openProfile(p){
     function action(a, v) {
       const t = tabs.find((x) => x.id === v);
       switch (a) {
+        case "tabMenu": return tabMenu(t)
         case "move": {
           const from = tabs.findIndex(x=>x.id===v[0])
           const to = tabs.findIndex(x=>x.id===v[1])
-          if(from>=0 && to>=0 && from!==to){
+          if(from>=0 && to>=0 && from!==to && !!tabs[from].pinned===!!tabs[to].pinned){
             tabs.splice(to,0,tabs.splice(from,1)[0])
             update()
           }
@@ -267,6 +323,10 @@ async function openProfile(p){
           }))).popup({window:w})
         case "privacy":
           return Menu.buildFromTemplate([
+            {label:'За сеанс · заблокировано: '+n.stats.blocked,enabled:false},
+            {label:'Очищено ссылок: '+n.stats.cleaned,enabled:false},
+            {label:'Скрыто Referer: '+n.stats.referrers,enabled:false},
+            {type:'separator'},
             {label:n.tracking?'Блокировка трекеров включена':'Блокировка трекеров выключена',enabled:false},
             {label:p.proxy?'Прокси настроен':'Без прокси профиля',enabled:false},
             {label:n.privateMode?'Приватный сеанс':'Постоянный сеанс',enabled:false},
@@ -276,6 +336,12 @@ async function openProfile(p){
           const entry = (label,key)=>({label,click:()=>action(key)})
           return Menu.buildFromTemplate([
             entry('Новая вкладка','new'),
+            {label:'Текущая вкладка',click:()=>tabMenu(active)},
+            {label:'Масштаб · '+Math.round(active.getZoomFactor()*100)+'%',submenu:[
+              {label:'Увеличить',click:()=>zoom(10)},
+              {label:'Уменьшить',click:()=>zoom(-10)},
+              {label:'Сбросить до 100%',click:()=>zoom(0)}
+            ]},
             {label:'Восстановить вкладку',enabled:!!closed.length,click:()=>tab(closed.pop())},
             entry('Найти на странице','find'),entry('Закладки','marks'),
             {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты Codex','usage'),
@@ -364,12 +430,12 @@ async function openProfile(p){
     const timer=setInterval(async()=>{
      if(!p.sleep||closing)return
      for(const t of tabs){
-       if(t===active||t.sleeping||!web(t.getURL())||t.isAudible()||t.isLoading())continue
+       if(t===active||t.pinned||t.sleeping||!web(t.getURL())||t.isAudible()||t.isLoading())continue
        const host=new URL(t.getURL()).hostname
        if(['meet.google.com','zoom.us','teams.microsoft.com','discord.com',...p.except].some(h=>host===h||host.endsWith('.'+h)))continue
        try{
         const safe=await t.executeJavaScript("!document.querySelector('input,textarea,form,[contenteditable],iframe,video,audio,canvas')&&!document.pictureInPictureElement")
-        if(safe&&active!==t&&!t.isDestroyed()&&Date.now()-t.lastSeen>=p.sleep*60000&&web(t.getURL())&&!t.isAudible()){
+        if(safe&&!t.pinned&&active!==t&&!t.isDestroyed()&&Date.now()-t.lastSeen>=p.sleep*60000&&web(t.getURL())&&!t.isAudible()){
          t.sleeping=t.getURL();await t.loadURL('about:blank');update()
         }
        }catch{}

@@ -393,3 +393,13 @@ h4{margin:18px auto 4px;color:var(--accent)}.tools button,#results button{width:
 @media(max-width:900px){article{width:286px}}
 .signal{color:#d8d1ff;font-size:12px}
 #network{background:#ffffff09;border:1px solid #fff2;padding:13px;border-radius:14px}summary{cursor:pointer;color:var(--accent);font-weight:bold}#network label{font-size:13px;margin:9px auto}
+
+dialog:has(#network){width:min(510px,93vw);scrollbar-width:thin;scrollbar-color:#716e87 transparent;color-scheme:dark}
+#network h4{font-size:12px;color:var(--accent);margin:18px 0 4px;letter-spacing:.02em}
+#network label{justify-content:space-between;margin:0;padding:9px 0;gap:14px;cursor:pointer}
+#network label+label{border-top:1px solid #ffffff0f}
+#network [role=switch]{appearance:none;order:1;width:32px;height:18px;border-radius:20px;margin:0;background:#565367;cursor:pointer}
+#network [role=switch]::before{content:'';display:block;margin:3px;width:12px;height:12px;border-radius:50%;background:white}
+#network [role=switch]:checked{background:var(--accent)}
+#network [role=switch]:checked::before{transform:translateX(14px);background:#161521}
+@media(prefers-reduced-motion:no-preference){#network [role=switch]::before{transition:transform .13s}}

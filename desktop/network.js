@@ -1,3 +1,4 @@
+const {requestPolicy,crossOriginReferrer}=require('./privacy')
 const trackers=['google-analytics.com','googletagmanager.com','doubleclick.net','connect.facebook.net','mc.yandex.ru','hotjar.com','clarity.ms','segment.io','mixpanel.com','amplitude.com','adsrvr.org','scorecardresearch.com']
 function third(d){
  try{
@@ -12,13 +13,21 @@ async function configure(ses,p){
  const n={tracking:p.privacy,cookies:p.privacy,signals:p.privacy,rtc:p.privacy,media:p.privacy,...p.net}
  await ses.closeAllConnections()
  await ses.setProxy(p.proxy?{mode:'fixed_servers',proxyRules:p.proxy,proxyBypassRules:'<-loopback>'}:{mode:'system'})
+ n.stats={blocked:0,cleaned:0,referrers:0}
  ses.webRequest.onBeforeRequest((d,cb)=>{
- let cancel=false
- try{const h=new URL(d.url).hostname;cancel=n.tracking&&third(d)&&trackers.some(x=>h===x||h.endsWith('.'+x))}catch{}
- cb({cancel:!!cancel})
+   let host=''
+   try { host=new URL(d.url).hostname } catch {}
+   const result=requestPolicy(d,n,third(d),trackers.some(x=>host===x||host.endsWith('.'+x)))
+   if(result.cancel)n.stats.blocked++
+   if(result.redirectURL)n.stats.cleaned++
+   cb(result)
  })
  ses.webRequest.onBeforeSendHeaders((d,cb)=>{
  const headers=d.requestHeaders
+ if(n.referrer&&crossOriginReferrer(d)){
+   strip(headers,['referer'])
+   n.stats.referrers++
+ }
  if(n.signals){headers.DNT='1';headers['Sec-GPC']='1'}
  if(n.cookies&&third(d))strip(headers,['cookie'])
  cb({requestHeaders:headers})

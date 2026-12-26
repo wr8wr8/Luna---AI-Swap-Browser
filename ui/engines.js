@@ -6,9 +6,9 @@ const providers={
  Bing:'https://www.bing.com/search?q=',
  Startpage:'https://www.startpage.com/sp/search?query='
 }
-function searchLink(engine,text){
+function searchLink(engine,text,forceSearch=false){
  const value=text.trim()
- if(/^(https:\/\/)?[\w.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(value))
+ if(!forceSearch && /^(https:\/\/)?[\w.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(value))
   return /^https:/i.test(value)?value:'https://'+value
  return (Object.hasOwn(providers,engine)?providers[engine]:providers.DuckDuckGo)+encodeURIComponent(value)
 }

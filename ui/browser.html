@@ -4,6 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
 <title>Luna</title>
 <link rel="stylesheet" href="browser.css">
+<link rel="stylesheet" href="palette.css">
 <header>
   <div id="tabs" role="tablist"></div>
   <button data-a="new" title="Новая вкладка"><i data-lucide="plus"></i></button>
@@ -27,7 +28,7 @@
 <div hidden id="error" role="alert"></div>
 <input id="finder" hidden placeholder="Найти на странице · Esc">
 <template><div role="tab" tabindex="0" draggable="true">
-  <i data-lucide="moon"></i><i data-lucide="globe"></i><span></span><button title="Закрыть вкладку"><i data-lucide="x"></i></button>
+  <i data-lucide="moon"></i><i data-lucide="globe"></i><i data-lucide="pin"></i><i data-lucide="volume-x"></i><span></span><button title="Закрыть вкладку"><i data-lucide="x"></i></button>
 </div></template>
 <script src="lucide.min.js"></script>
 <script src="browser.js"></script>

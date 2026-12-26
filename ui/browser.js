@@ -27,6 +27,10 @@ strip.onwheel = e => {if (e.deltaY) strip.scrollLeft += e.deltaY}
 function createTab(id) {
   const item = $('template').content.firstElementChild.cloneNode(true)
   item.id = 'tab-' + id
+  item.oncontextmenu = e => {
+    e.preventDefault()
+    bar.send('tabMenu',id)
+  }
   item.onclick = e => bar.send(e.target.closest('button') ? 'close' : 'select', id)
   item.onkeydown = e => {
     if (e.target === item && ['Enter',' '].includes(e.key)) bar.send('select',id)
@@ -41,7 +45,10 @@ function createTab(id) {
   return item
 }
 
-bar.update(({name, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+bar.update(({name, appearance = {}, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+  document.body.dataset.palette = appearance.palette || 'graphite'
+  document.body.dataset.accent = appearance.accent || 'violet'
+  document.body.classList.toggle('masked', !!appearance.focus)
   document.body.classList.toggle('mac', mac)
   control('back').disabled = !back
   control('forward').disabled = !forward
@@ -57,12 +64,15 @@ bar.update(({name, avatar, engine, tabs, active, focus, marked, proxy, privateMo
   provider = engine
   hint()
   const keep = new Set()
-  tabs.forEach(({id,title,url}, i) => {
+  tabs.forEach(({id,title,url,pinned,muted}, i) => {
     const item = $('#tab-' + id) || createTab(id)
     keep.add(item)
     if (strip.children[i] !== item) strip.insertBefore(item, strip.children[i] || null)
     item.setAttribute('aria-selected', id === active)
-    item.querySelector('span').textContent = item.title = title || 'Новая вкладка'
+    const masked = appearance.focus && id !== active
+    item.querySelector('span').textContent = item.title = masked ? 'Вкладка ' + (i+1) : title || 'Новая вкладка'
+    item.classList.toggle('pinned',pinned)
+    item.classList.toggle('muted',muted)
     item.classList.toggle('site', !!url)
     if (id === active) {
       if (current !== id || document.activeElement !== field || field.value === address) field.value = url

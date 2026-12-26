@@ -4,7 +4,7 @@ const groups=[
 ]
 function openSettings(){
  let selected=state.profiles[0]?.id
- pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna 0.3 · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
+ pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna 0.4.2 · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
  const scroll=pref.querySelector('.scroll')
  const row=(ico,name,desc,control)=>'<div class="opt">'+icon(ico)+'<div class="txt"><b>'+name+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</div>'+control+'</div>'
  const block=(name,...rows)=>'<h4>'+name+'</h4><div class="block">'+rows.join('')+'</div>'
@@ -26,7 +26,14 @@ function openSettings(){
  scroll.innerHTML=block('Поиск Luna',search(),row('keyboard','Быстрый переход','Введите запрос и выберите профиль.','<kbd>Ctrl / ⌘ K</kbd>'))+profiles(go('search','globe','Поиск в адресной строке','Откройте «Изменить» в Chromium и выберите поисковик для этого профиля.'))
  break
  case 'theme':
- scroll.innerHTML=block('Окно профилей',tool('theme','image','Обои и цвет акцента','Выберите изображение, яркость и оттенок.'))+profiles(go('appearance','palette','Тема, шрифт и масштаб'))
+ scroll.innerHTML=block('Окно браузера',
+   row('palette','Палитра','Панель вкладок и однотонный фон',choices('palette',{graphite:'Графит',ink:'Уголь',ocean:'Океан',plum:'Слива'},'graphite')),
+   row('pipette','Цвет акцента','Активная вкладка, адрес и значки',choices('tint',{violet:'Сирень',mint:'Мята',blue:'Голубой',peach:'Персик',rose:'Роза'},'violet')),
+   row('eye-off','Скрывать фоновые заголовки','Заменять названия неактивных вкладок номерами на панели',toggle('focusMode'))
+ )+block('Новая вкладка',
+   row('clock','Часы и дата','',choices('clock',{'24':'24 часа','12':'12 часов',off:'Скрыть'},'24')),
+   row('link','Быстрые ссылки','',choices('links',{all:'Все',ai:'ChatGPT и Codex',none:'Скрыть'},'all'))
+ )+block('Окно профилей',tool('theme','image','Обои и цвет акцента','Выберите изображение, яркость и оттенок.'))
  break
  case 'privacy':
  scroll.innerHTML=block('Защита Luna',row('shield','Строгий режим','Значения по умолчанию для новых профилей. Для существующих откройте «Прокси и приватность». Запросы уведомлений и геолокации отклоняются.',toggle('privacy')))+profiles(go('privacy','lock-keyhole','Конфиденциальность и безопасность','Очистка истории, разрешения сайтов и cookies.'))
@@ -41,7 +48,7 @@ function openSettings(){
  scroll.innerHTML=block('Подключение',tool('extensions','blocks','Библиотека расширений','ZIP и ссылки на Chrome Web Store'),row('power','Запуск без расширений','Не загружать ZIP-расширения. Встроенный движок поддерживает часть API Manifest V3.',toggle('basic')))+profiles(go('extensions','puzzle','Управление расширениями'))
  break
  case 'keys':
- scroll.innerHTML=block('Сочетания клавиш',...[['Переход в Luna','K'],['Поиск в браузере','K'],['Новая вкладка','T'],['Закрыть вкладку','W'],['Вернуть закрытую вкладку','Shift T'],['Адресная строка','L']].map(([n,k])=>row('keyboard',n,'','<kbd>Ctrl / ⌘ '+k+'</kbd>')))+profiles(go('keys','command','Клавиши расширений'))
+ scroll.innerHTML=block('Сочетания клавиш',...[['Быстрый переход','K'],['Выбор вкладки','1–8'],['Последняя вкладка','9'],['Масштаб','+ / −'],['Сброс масштаба','0'],['Поиск на странице','F'],['Новая вкладка','T'],['Закрыть вкладку','W'],['Вернуть закрытую вкладку','Shift T'],['Адресная строка','L']].map(([n,k])=>row('keyboard',n,'','<kbd>Ctrl / ⌘ '+k+'</kbd>')))+profiles(go('keys','command','Клавиши расширений'))
  }
  scroll.scrollTop=0;icons()
  const target=$('#target');if(target)target.onchange=()=>selected=target.value

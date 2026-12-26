@@ -44,3 +44,40 @@ test('Luna search keeps case, quotes query characters, and opens bare domains',(
  assert.equal(searchLink(engine,'example.com/AbC'),'https://example.com/AbC')
  }
 })
+
+const {cleanLink,requestPolicy,crossOriginReferrer}=require('./desktop/privacy')
+test('Clean only known campaign fields and preserve raw bytes',()=>{
+  const base='https://shop.test/Путь?q=a%20b&x=%2f&x=3'
+  assert.equal(cleanLink(base+'&UTM_source=news&gclid=2#top'),base+'#top')
+  assert.equal(cleanLink('https://x.test/?fbclid=1#x'),'https://x.test/#x')
+  for(const s of ['?sig=ok&utm_id=a','?X-Amz-Signature=A&gclid=x','#?utm_source=x','?id=f&ref=ab']){
+    assert.equal(cleanLink('https://x.test/'+s),'https://x.test/'+s)
+  }
+})
+test('Cleaning is opt-in and limited to GET navigations',()=>{
+  const d={method:'GET',resourceType:'mainFrame',url:'https://x.test/?utm_source=test'}
+  assert.equal(requestPolicy(d,{clean:true}).redirectURL,'https://x.test/')
+  for(const req of [{...d,method:'POST'},{...d,resourceType:'xhr'}]){
+    assert.deepEqual(requestPolicy(req,{clean:true}),{cancel:false})
+  }
+  assert.deepEqual(requestPolicy(d,{}),{cancel:false})
+})
+test('Profile filters are independent',()=>{
+  const d={url:'http://example.test',resourceType:'font'}
+  assert(requestPolicy(d,{secure:true}).cancel)
+  assert(requestPolicy({...d,url:'ws://example.test'},{secure:true}).cancel)
+  assert(!requestPolicy({...d,url:'https://example.test'},{secure:true}).cancel)
+  assert(!requestPolicy(d,{fonts:true},false).cancel)
+  assert(requestPolicy(d,{fonts:true},true).cancel)
+  assert(requestPolicy({...d,resourceType:'ping'},{pings:true}).cancel)
+  assert(!requestPolicy(d,{pings:true}).cancel)
+  assert(requestPolicy(d,{tracking:true},true,true).cancel)
+})
+test('Keep same-origin referrers',()=>{
+  const d={url:'https://a.test/profile',requestHeaders:{Referer:'https://a.test/home'}}
+  assert(!crossOriginReferrer(d))
+  assert(crossOriginReferrer({...d,url:'https://b.test/'}))
+})
+test('Selected domain is searched rather than opened',()=>{
+  assert.equal(require('./ui/engines').searchLink('Brave','a.org',true),'https://search.brave.com/search?q=a.org')
+})

@@ -105,7 +105,7 @@ function render() {
 }
 async function launch(p, route='home',tab=null,site=null) {
  
- await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
+ await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,appearance:{palette:state.palette,accent:state.tint,clock:state.clock,links:state.links,focus:state.focusMode},photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
  dialog.close()
 }
 function limits(p){
@@ -170,7 +170,15 @@ function edit(old) {
             "</option>",
         )
         .join("") +
-      '</select><small>Пресет задаёт размер окна. Размер не меняет систему или IP.</small><details id="network" '+(p.proxy?'open':'')+'><summary>Сеть и приватность'+(p.proxy?' · Прокси':'')+'</summary><small>Прокси для этого профиля · HTTP, HTTPS, SOCKS5</small><input id="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://host:1080" value="'+esc(p.proxy||'')+'"><small>Пустое поле — системная сеть. Временный сеанс отключает ZIP-расширения. Настройки и скачанные файлы остаются. Без логина и пароля. Изменения вступят в силу после перезапуска профиля.</small>'+[['privateMode','Не сохранять сеанс после закрытия'],['tracking','Блокировать известные трекеры'],['cookies','Ограничить сторонние cookies'],['signals','Отправлять DNT и GPC'],['rtc','Ограничить WebRTC'],['media','Блокировать камеру и микрофон']].map(([key,title])=>'<label><input type="checkbox" data-net="'+key+'" '+((p.net?.[key]??(key!=='privateMode'&&state.privacy))?'checked':'')+'>'+title+'</label>').join('')+'</details><label><input id="poll" type="checkbox" ' +
+      '</select><small>Пресет задаёт размер окна. Размер не меняет систему или IP.</small><details id="network" '+(p.proxy?'open':'')+'><summary>Сеть и приватность'+(p.proxy?' · Прокси':'')+'</summary><small>Прокси для этого профиля · HTTP, HTTPS, SOCKS5</small><input id="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://host:1080" value="'+esc(p.proxy||'')+'"><small>Пустое поле — системная сеть. Временный сеанс отключает ZIP-расширения. Настройки и скачанные файлы остаются. Без логина и пароля. Изменения вступят в силу после перезапуска профиля.</small>'+[['privateMode','Не сохранять сеанс после закрытия'],['tracking','Блокировать известные трекеры'],['cookies','Ограничить сторонние cookies'],['signals','Отправлять DNT и GPC'],['rtc','Ограничить WebRTC'],['media','Блокировать камеру и микрофон'],
+        ['clean','Удалять UTM и рекламные метки при переходах'],
+        ['secure','Только HTTPS и WSS · блокировать HTTP и WS'],
+        ['referrer','Скрывать Referer между разными источниками'],
+        ['pings','Блокировать запросы типа ping'],
+        ['fonts','Блокировать шрифты с других хостов'],
+        ['popups','Запрещать сайтам открывать новые вкладки']].map(([key,title])=>
+        (key==='privateMode'?'<h4>Сеанс и разрешения</h4>':key==='clean'?'<h4>Дополнительные фильтры</h4>':'')+
+        '<label><input type="checkbox" role="switch" data-net="'+key+'" '+((p.net?.[key]??(['tracking','cookies','signals','rtc','media'].includes(key)&&state.privacy))?'checked':'')+'>'+title+'</label>').join('')+'<small>Дополнительные фильтры могут нарушить вход, оплату и отображение сайтов. При проблемах отключите их и перезапустите профиль.</small></details><label><input id="poll" type="checkbox" ' +
       (p.poll ? "checked" : "") +
       ">Проверять лимиты Codex</label><b>Расширения</b>" +
       state.extensions

@@ -1,7 +1,7 @@
-name: Luna portable 0.4.1
+name: Luna portable 0.4.2
 on:
   push:
-    branches: [interface-0.4.1]
+    branches: [features-0.4.2]
     paths-ignore: [".github/workflows/intel.yml", "docs/**", "README*.md"]
   workflow_dispatch:
 permissions:
@@ -39,9 +39,9 @@ jobs:
           cd dist/Luna-darwin-${{ matrix.arch }}
           codesign --force --deep --sign - --timestamp=none Luna.app
           codesign --verify --deep --strict Luna.app
-          ditto -c -k --keepParent Luna.app ../../Luna-0.4.1-Portable-mac-${{ matrix.arch }}.zip
+          ditto -c -k --keepParent Luna.app ../../Luna-0.4.2-Portable-mac-${{ matrix.arch }}.zip
           cd ../..
-          ditto -x -k Luna-0.4.1-Portable-mac-${{ matrix.arch }}.zip check
+          ditto -x -k Luna-0.4.2-Portable-mac-${{ matrix.arch }}.zip check
           cd check
           codesign --verify --deep --strict Luna.app
           if [[ "${{ matrix.arch }}" == arm64 ]]; then
@@ -61,7 +61,7 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          7z a -tzip -mx=3 Luna-0.4.1-Portable-windows-x64.zip ./dist/Luna-win32-x64
+          7z a -tzip -mx=3 Luna-0.4.2-Portable-windows-x64.zip ./dist/Luna-win32-x64
           $env:LUNA_SMOKE="1"
           $p=Start-Process ./dist/Luna-win32-x64/Luna.exe -PassThru
           if (!$p.WaitForExit(60000)) { throw "Timeout" }
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}-${{ matrix.arch }}
-          path: 'Luna-0.4.1-Portable-*.zip'
+          path: 'Luna-0.4.2-Portable-*.zip'
           compression-level: 0
   publish:
     needs: package
@@ -86,4 +86,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum *.zip > SHA256SUMS.txt
-          gh release upload v0.4.1-beta.1 *.zip SHA256SUMS.txt
+          gh release upload v0.4.2-beta.1 *.zip SHA256SUMS.txt
