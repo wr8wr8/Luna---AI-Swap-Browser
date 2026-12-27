@@ -105,7 +105,7 @@ function render() {
 }
 async function launch(p, route='home',tab=null,site=null) {
  
- await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
+ await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,hotkeys:state.hotkeys,remember:!!state.remember,adaptive:!!state.adaptive,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
  dialog.close()
 }
 function limits(p){
@@ -203,7 +203,7 @@ function edit(old) {
       '</small><button class="primary">' +
       (old ? "Сохранить" : "Создать профиль") +
       "</button></form>" +
-      (old ? '<button class="wide danger">Удалить профиль</button>' : ""),
+      (old ? '<button class="wide" id="clone">Копировать настройки профиля</button><button class="wide danger">Удалить профиль</button>' : ""),
   );
   function mark() {
     document
@@ -244,6 +244,11 @@ function edit(old) {
         : [...state.profiles, p],
     });
   };
+  if(old)$('#clone').onclick=()=>{
+    const {avatar,device,ext,tint,net}=old
+    const copy={id:crypto.randomUUID(),name:old.name.slice(0,30)+' · копия',avatar,device,tint,ext:[...ext],net:{...net},poll:false}
+    save({...state,profiles:[...state.profiles,copy]})
+  }
   if (old)
     $(".danger").onclick = async () => {
       if (live[p.id]?.open) throw Error("Сначала закройте окно профиля");

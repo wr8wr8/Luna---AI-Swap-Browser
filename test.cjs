@@ -98,3 +98,29 @@ test('Exported themes include only known appearance values',()=>{
   assert.equal(theme.radius,'18')
   assert(!('profiles' in theme || 'wall' in theme))
 })
+const {library,bookmarks}=require('./desktop/library')
+test('Bookmark import rejects file URLs, credentials and duplicates',()=>{
+ const rows=bookmarks(['file:///etc/hosts','javascript:alert(1)','https://u:p@example.org/','https://x.test/','https://x.test/'].map(url=>({url})))
+ assert.deepEqual(rows,[{url:'https://x.test/',title:'https://x.test/',folder:''}])
+})
+test('History and sessions stay isolated and private storage never writes',()=>{
+ const root=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'luna-'))
+ const user={id:'a',remember:true,start:'restore'}
+ const page={getURL:()=> 'https://x.test/',isLoading:()=>false}
+ const guest=library(root,user,true)
+ guest.visit(page.getURL(),'test')
+ guest.snapshot([page],page)
+ assert.deepEqual(fs.readdirSync(root),[])
+ const first=library(root,user,false)
+ first.visit(page.getURL(),'test')
+ first.snapshot([page],page)
+ assert.equal(library(root,user,false).read('session')[0].url,page.getURL())
+ assert.equal(library(root,{...user,id:'b'},false).read('history').length,0)
+ assert.equal(library(root,user,true).read('history').length,0)
+})
+test('Custom hotkeys keep defaults and reject collisions',()=>{
+ const {keyMap}=require('./ui/keys')
+ assert.equal(keyMap().T,'new')
+ assert.equal(keyMap({new:'Shift+B'})['Shift+B'],'new')
+ assert.throws(()=>keyMap({new:'W'}))
+})

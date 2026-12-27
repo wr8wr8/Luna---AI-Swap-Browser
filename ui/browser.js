@@ -46,7 +46,7 @@ function createTab(id) {
   return item
 }
 
-bar.update(({name, previewEnabled, appearance = {}, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+bar.update(({name, splitHost, previewEnabled, appearance = {}, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
   applyGlass(appearance,previewEnabled,tabs,active,current)
   document.body.dataset.palette = appearance.palette || 'graphite'
   document.body.dataset.accent = appearance.accent || 'violet'
@@ -65,14 +65,19 @@ bar.update(({name, previewEnabled, appearance = {}, avatar, engine, tabs, active
   if ($('img').getAttribute('src') !== avatar) $('img').src = avatar
   provider = engine
   hint()
+  $('#companion').hidden=!splitHost
+  $('#companion').textContent=splitHost+'   ×'
+  const space=tabs.find(t=>t.id===active)?.space||0
+  control('spaces').title=['Личное','Работа','Учёба','Проекты'][space]+' · Пространства и группы'
   const keep = new Set()
-  tabs.forEach(({id,title,url,pinned,muted}, i) => {
+  tabs.filter(t=>t.space===space&&(!t.collapsed||t.id===active)).forEach(({id,title,url,pinned,muted,group}, i) => {
     const item = $('#tab-' + id) || createTab(id)
     keep.add(item)
     if (strip.children[i] !== item) strip.insertBefore(item, strip.children[i] || null)
     item.setAttribute('aria-selected', id === active)
     const masked = appearance.focus && id !== active
     item.querySelector('span').textContent = item.title = masked ? 'Вкладка ' + (i+1) : title || 'Новая вкладка'
+    item.dataset.group=group
     item.classList.toggle('pinned',pinned)
     item.classList.toggle('muted',muted)
     item.classList.toggle('site', !!url)

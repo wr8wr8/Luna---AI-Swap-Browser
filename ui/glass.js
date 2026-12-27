@@ -57,6 +57,8 @@ bar.thumbnail((id,src)=>{
   thumb.hidden=false
 })
 const commands=[
+  ['История','history'],['Загрузки','downloads'],['Задачи','tasks'],['Режим чтения','reader'],
+  ['Снимок страницы','full'],['Снимок видимой области','visible'],['Видео поверх окон','pip'],
   ['Новая вкладка','new'],['Найти на странице','find'],['Открыть ChatGPT','gpt'],
   ['Лимиты GPT','usage'],['Настройки','settings'],['Режим Zen','zen'],
   ['Профили','home'],['Закладки','marks'],['Защита профиля','privacy']
@@ -89,7 +91,7 @@ bar.panel((kind,data)=>{
   sheet.hidden=!kind
   content.replaceChildren()
   content.onkeydown=null
-  if(!kind)return
+  if(libraryPanel(kind,data)||!kind)return
   if(kind==='commands')return palette()
   if(kind==='error'){
     const title=document.createElement('h2'),detail=document.createElement('p')

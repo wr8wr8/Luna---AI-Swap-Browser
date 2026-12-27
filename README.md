@@ -1,4 +1,4 @@
-## Luna 0.5 Glass • Embedded browser beta
+## Luna 0.6.0 Core • Embedded browser beta
 
 **Windows x64 · Intel Mac · Apple Silicon · Portable**
 

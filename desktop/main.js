@@ -1,3 +1,5 @@
+const {library,downloads,bookmarks,valid}=require('./library')
+const {bookmarkFile,pageTool,tasks,reveal}=require('./tools')
 const {cleanLink} = require('./privacy')
 const {clipboard} = require('electron')
 const {app,BrowserWindow,WebContentsView,ipcMain,dialog,session,Menu}=require('electron')
@@ -10,6 +12,7 @@ const ui=name=>path.join(base,'ui',name)
 const {configure}=require('./network')
 const {usage}=require(path.join(base,'extension/usage.js'))
 const {searchLink}=require(ui('engines.js'))
+const {keyMap}=require(ui('keys.js'))
 const windows=new Map(),busy=new Set(),live={}
 const usageURL='https://chatgpt.com/codex/settings/usage',gpt='https://chatgpt.com/'
 const preload=path.join(__dirname,'bridge.js')
@@ -74,7 +77,11 @@ ipcMain.handle('luna',async(e,op,v)=>{
  if(op==='status')return live
  if(op==='clear'){
   if(windows.has(v)||busy.has(v))throw Error('Закройте профиль')
-  await profile(v).clearData();await profile(v).clearCache();const f=path.join(root,ident(v)+".bookmarks.json");if(fs.existsSync(f))fs.unlinkSync(f);return true
+  await profile(v).clearData();await profile(v).clearCache();for(const name of ['bookmarks','history','session','downloads']){
+    const f=path.join(root,ident(v)+'.'+name+'.json')
+    for(const file of [f,f+'.tmp'])if(fs.existsSync(file))fs.unlinkSync(file)
+  }
+  return true
  }
  if(op==='open')return openProfile(v)
  throw Error('Unsupported request')
@@ -111,11 +118,30 @@ async function openProfile(p){
     const appearance = p.appearance || {}
     let expanded=false, revealed=false, zen=false, panel=false
     const frame=()=>layout(appearance,...w.getContentSize(),expanded,revealed,zen)
-    let previewing=false
+    let previewing=false, companion=null
+    const spaces=['Личное','Работа','Учёба','Проекты']
+    const groups=['Без группы','Сирень','Мята','Персик','Голубой']
+    const folded=new Set()
+    function unsplit(){
+      if(companion){w.contentView.removeChildView(companion.view);companion=null}
+      size()
+    }
+    function split(t){
+      if(!t||t===active||t.isDestroyed())return
+      unsplit()
+      if(t.sleeping){const url=t.sleeping;t.sleeping=null;load(t,url)}
+      companion=t
+      w.contentView.addChildView(t.view)
+      size();update()
+    }
+    function visibleTabs(){
+      return tabs.filter(t=>t.space===active?.space && (!folded.has(t.group)||t===active))
+    }
     const previewEnabled=appearance.preview&&!n.privateMode&&!appearance.focus
     function showPanel(kind, payload) {
       panel=!!kind
       if(active)active.view.setVisible(!panel)
+      companion?.view.setVisible(!panel)
       size()
       if(panel)w.webContents.focus()
       else active?.focus()
@@ -123,16 +149,30 @@ async function openProfile(p){
     }
     const tabs = [],
       state = (live[id] = { open: true, protection:n.privateMode?"private":n.tracking?"on":"off" });
-    const bookmarksFile=path.join(root,id+'.bookmarks.json')
-    let marks=[]
-    if(!n.privateMode && fs.existsSync(bookmarksFile))marks=JSON.parse(fs.readFileSync(bookmarksFile,'utf8'))
+    const notify=msg=>{if(!w.isDestroyed())w.webContents.send('notice',msg)}
+    const lib=library(root,p,n.privateMode)
+    const files=downloads(ses,lib,notify)
+    const restore=n.privateMode||p.start!=='restore'?[]:lib.read('session').filter(x=>valid(x.url))
+    let marks=bookmarks(lib.read('bookmarks'))
+    let snapshotTimer
+    function snapshot(){
+      if(closing||!active)return
+      try{lib.snapshot(tabs,active)}catch{notify('Не удалось записать сеанс')}
+    }
+    function storeMarks(){
+      try{lib.save('bookmarks',marks)}catch{notify('Не удалось сохранить закладки')}
+      update()
+    }
+    function manager(name){
+      const rows={marks:()=>marks,history:()=>lib.read('history'),downloads:()=>files.list(),tasks:()=>tasks(tabs)}
+      if(Object.hasOwn(rows,name))showPanel(name,rows[name]())
+    }
     function toggleMark(){
       const url=active.getURL()
       if(!web(url))return
       if(marks.some(x=>x.url===url))marks=marks.filter(x=>x.url!==url)
       else marks.push({url,title:active.getTitle().slice(0,90)||url})
-      if(!n.privateMode)fs.writeFileSync(bookmarksFile,JSON.stringify(marks))
-      update()
+      storeMarks()
     }
     let active,
       reader,
@@ -141,10 +181,13 @@ async function openProfile(p){
       closing = false;
     function update(focus = false) {
       if (closing) return;
+      clearTimeout(snapshotTimer)
+      if(!n.privateMode&&p.start==='restore')snapshotTimer=setTimeout(snapshot,800)
       state.tabs=tabs.map(t=>({id:t.id,title:t.getTitle()||'Новая вкладка',asleep:!!t.sleeping}))
       state.asleep=state.tabs.filter(t=>t.asleep).length
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
+        splitHost:companion?(web(companion.getURL())?new URL(companion.getURL()).origin:'Luna'):'',
         name: p.name, mac, appearance, previewEnabled, zen, revealed, engine:p.engine || 'DuckDuckGo',
         avatar: p.photo || 'p'+(p.avatar || 0)+'.png',
         tracking: !!n.tracking,
@@ -154,7 +197,7 @@ async function openProfile(p){
         active: active?.id,
         focus,
         tabs: tabs.map((t) => ({
-          id: t.id, pinned:!!t.pinned, muted:t.isAudioMuted(),
+          id: t.id, space:t.space, group:t.group, collapsed:folded.has(t.group), pinned:!!t.pinned, muted:t.isAudioMuted(),
           title: t.sleeping?"☾ "+t.sleeping:t.getTitle(),
           url: t.failed || (web(t.getURL())?t.getURL():""),
         })),
@@ -163,13 +206,22 @@ async function openProfile(p){
     function size() {
       if (!active) return;
       const bounds=frame()
-      active.view.setBounds(previewing?{...bounds,y:bounds.y+152,height:Math.max(1,bounds.height-152)}:bounds)
+      const page={...bounds}
+      if(previewing){page.y+=152;page.height=Math.max(1,page.height-152)}
+      if(companion){
+        const left=Math.floor(page.width*.5)
+        companion.view.setBounds({x:page.x+left+1,y:page.y+30,width:page.width-left-1,height:Math.max(1,page.height-30)})
+        page.width=left
+      }
+      active.view.setBounds(page)
       if(mac)w.setWindowButtonVisibility(bounds.y>5)
       w.webContents.send('bounds',bounds)
     }
     function select(t) {
       if (!t) return;
       if(panel)showPanel(null)
+      if(t===companion||t.space!==active?.space)unsplit()
+      folded.delete(t.group)
       if(active && active!==t && previewEnabled && web(active.getURL())){
         const old=active
         old.capturePage().then(image=>{
@@ -188,11 +240,12 @@ async function openProfile(p){
       if (!t) return;
       const index=tabs.indexOf(t)
       if(index<0)return
+      if(t===companion||t===active)unsplit()
       tabs.splice(index, 1);
       if (t === active) {
         w.contentView.removeChildView(t.view);
         active = null;
-        select(tabs[index] || tabs.at(-1));
+        select(tabs.find(x=>x.space===t.space)||tabs[index]||tabs.at(-1));
       }
       const restore=t.sleeping||t.getURL()
       if(web(restore)){closed.push(restore);if(closed.length>20)closed.shift()}
@@ -206,7 +259,7 @@ async function openProfile(p){
     const closed=[]
     function tabMenu(target) {
       if(!target)return
-      const right=tabs.slice(tabs.indexOf(target)+1).filter(x=>!x.pinned)
+      const right=tabs.slice(tabs.indexOf(target)+1).filter(x=>!x.pinned&&x.space===target.space)
       const items=[
         {label:target.pinned?'Открепить вкладку':'Закрепить вкладку',click:()=>{
           const i=tabs.indexOf(target)
@@ -220,6 +273,19 @@ async function openProfile(p){
           if(target.isDestroyed())return
           target.setAudioMuted(!target.isAudioMuted())
           update()
+        }},
+        {label:'Показать справа',enabled:target!==active,click:()=>split(target)},
+        {label:'Переместить в пространство',submenu:spaces.map((label,i)=>({
+          label,type:'radio',checked:i===target.space,click:()=>{unsplit();target.space=i;select(target)}
+        }))},
+        {label:'Цветная группа',submenu:groups.map((label,i)=>({
+          label,type:'radio',checked:i===target.group,click:()=>{target.group=i;folded.delete(i);update()}
+        }))},
+        {label:'Свернуть группу',enabled:!!target.group,click:()=>{
+          const next=tabs.find(x=>x.space===target.space&&x.group!==target.group)
+          if(!next)tab()
+          else if(active.group===target.group)select(next)
+          folded.add(target.group);update()
         }},
         {label:'Дублировать вкладку',click:()=>{
           if(!target.isDestroyed())tab(target.sleeping|| (web(target.getURL())?target.getURL():null))
@@ -249,6 +315,8 @@ async function openProfile(p){
       });
       const t = view.webContents;
       t.view = view;
+      t.space=active?.space||0
+      t.group=0
       if(n.rtc||p.proxy)t.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
       t.on('did-fail-load',(_,code,msg,url,main)=>{
         if(main && code!==-3 && active===t && web(url)){
@@ -258,6 +326,10 @@ async function openProfile(p){
       })
       t.on('did-start-navigation',(_,url,inPage,main)=>{
         if(main&&!inPage){delete t.failed;delete t.preview}
+      })
+      t.on('did-finish-load',()=>{
+        if(t.failed||closing)return
+        try{lib.visit(t.getURL(),t.getTitle())}catch{notify('Не удалось записать историю')}
       })
       t.on('context-menu',(_,d)=>{
        const menu=[]
@@ -311,38 +383,68 @@ async function openProfile(p){
       if (url) load(t, url);
       else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo',clock:appearance.clock||'24',links:appearance.links||'all',palette:appearance.palette||'graphite',accent:appearance.accent||'violet',sky:appearance.sky||'still',color:appearance.color||'',icons:appearance.icons||'line',radius:appearance.radius||'18',opacity:appearance.opacity||'65',blur:appearance.blur||'20'}}).catch(()=>{});update(true)}
     }
+    let bindings
+    try{bindings=keyMap(p.hotkeys)}catch{bindings=keyMap()}
     function keys(e, k) {
       if (k.type==='keyDown'&&k.key==='Escape'){
         if(panel){e.preventDefault();return showPanel(null)}
         if(zen){e.preventDefault();return action('zen')}
       }
       if (k.type !== "keyDown"  || !(k.control || k.meta)) return;
-      if(k.shift&&['p','z'].includes(k.key.toLowerCase())){
+      if(k.alt)return
+      const binding=(k.shift?'Shift+':'')+(k.code?.startsWith('Key')?k.code.slice(-1):k.key.toUpperCase())
+      if(bindings[binding]){
         e.preventDefault()
-        return action(k.key.toLowerCase()==='p'?'commands':'zen')
+        if(bindings[binding]==='restore'){if(closed.length)tab(closed.pop());return}
+        return action(bindings[binding],active?.id)
       }
       if(!k.alt&&!k.shift&&/^[1-9]$/.test(k.key)){
         e.preventDefault()
-        select(k.key==='9'?tabs.at(-1):tabs[Number(k.key)-1])
+        const current=visibleTabs()
+        select(k.key==='9'?current.at(-1):current[Number(k.key)-1])
         return
       }
       if(['+','=','-','0'].includes(k.key)){
         e.preventDefault()
         return zoom(k.key==='0'?0:k.key==='-'?-10:10)
       }
-      if(k.shift&&k.key.toLowerCase()==='t'){e.preventDefault();if(closed.length)tab(closed.pop());return}
-      if(k.key==='Tab'){e.preventDefault();select(tabs[(tabs.indexOf(active)+(k.shift?-1:1)+tabs.length)%tabs.length]);return}
-      const a = { d:"mark",f:"find",k:"quick",t: "new", w: "close", l: "address", r: "reload" }[
-        k.key.toLowerCase()
-      ];
-      if (a) {
-        e.preventDefault();
-        action(a, active?.id);
+      if(k.key==='Tab'){
+        e.preventDefault()
+        const current=visibleTabs()
+        select(current[(current.indexOf(active)+(k.shift?-1:1)+current.length)%current.length]);return
       }
     }
     function action(a, v) {
       const t = tabs.find((x) => x.id === v);
       switch (a) {
+        case "unsplit":unsplit();return update()
+        case "split":{
+          if(companion){unsplit();return update()}
+          const other=tabs.find(x=>x!==active&&x.space===active.space)
+          if(!other)return notify('Откройте ещё одну вкладку')
+          return split(other)
+        }
+        case "spaces":
+          return Menu.buildFromTemplate([
+            ...spaces.map((name,i)=>({
+              label:name+' · '+tabs.filter(x=>x.space===i).length,type:'radio',checked:i===active.space,
+              click:()=>{
+                const first=tabs.find(x=>x.space===i)
+                if(first)select(first)
+                else{unsplit();tab();active.space=i;update()}
+              }
+            })),
+            {type:'separator'},
+            ...groups.slice(1).map((name,i)=>({
+              label:(folded.has(i+1)?'Развернуть · ':'Свернуть · ')+name,
+              enabled:tabs.some(x=>x.group===i+1&&x.space===active.space),
+              click:()=>{
+                if(folded.has(i+1))folded.delete(i+1)
+                else{if(active.group===i+1)tab();folded.add(i+1)}
+                update()
+              }
+            }))
+          ]).popup({window:w})
         case "expanded": expanded=!!v;return size()
         case "reveal":
           if(zen&&v){zen=false;w.setFullScreen(false)}
@@ -397,7 +499,7 @@ async function openProfile(p){
           const entry = (label,key)=>({label,click:()=>action(key)})
           return Menu.buildFromTemplate([
             entry('Команды Luna','commands'),entry('Режим Zen','zen'),
-            entry('Новая вкладка','new'),
+            entry('Новая вкладка','new'),entry('Пространства и группы','spaces'),entry('Два сайта рядом','split'),
             {label:'Текущая вкладка',click:()=>tabMenu(active)},
             {label:'Масштаб · '+Math.round(active.getZoomFactor()*100)+'%',submenu:[
               {label:'Увеличить',click:()=>zoom(10)},
@@ -406,6 +508,8 @@ async function openProfile(p){
             ]},
             {label:'Восстановить вкладку',enabled:!!closed.length,click:()=>tab(closed.pop())},
             entry('Найти на странице','find'),entry('Закладки','marks'),
+            entry('История','history'),entry('Загрузки','downloads'),entry('Диспетчер задач','tasks'),
+            {label:'Страница',submenu:[entry('Режим чтения','reader'),entry('Видео поверх окон','pip'),entry('Снимок видимой области','visible'),entry('Снимок всей страницы','full')]},
             {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты GPT','usage'),
             {type:'separator'},entry('Все профили','home'),entry('Настройки','settings')
           ]).popup({window:w})
@@ -428,9 +532,34 @@ async function openProfile(p){
           update(true);
           break;
         case "mark":return toggleMark()
-        case "marks":
-          Menu.buildFromTemplate(marks.length?marks.map(m=>({label:m.title,click:()=>tab(m.url)})):[{label:"Пока нет закладок",enabled:false}]).popup({window:w})
-          break
+        case "marks":case "downloads":case "tasks":case "history":return manager(a)
+        case "page":
+          if(web(v))tab(v)
+          return
+        case "folder":
+          if(marks[v.index])marks[v.index].folder=String(v.name).trim().slice(0,80)
+          storeMarks();return manager('marks')
+        case "bookmarkFile":
+          return bookmarkFile(w,v,marks).then(rows=>{
+            if(!closing){marks=rows;storeMarks();manager('marks')}
+          }).catch(()=>notify('Проверьте файл закладок'))
+        case "removeRecord":
+          if(v.name==='marks'){marks.splice(v.index,1);storeMarks()}
+          if(v.name==='history')lib.save('history',lib.read('history').filter((_,i)=>i!==v.index))
+          return manager(v.name)
+        case "download":
+          files.change(v.id,v.op)
+          if(v.op==='reveal'){
+            const row=files.list().find(x=>x.id===v.id&&x.state==='completed')
+            if(row?.path)reveal(row.path)
+          }
+          return manager('downloads')
+        case "clearRecords":
+          if(v==='downloads')files.clear()
+          if(v==='history')lib.save('history',[])
+          return manager(v)
+        case "full":case "visible":case "reader":case "pip":
+          return pageTool(w,active,a,showPanel).catch(()=>notify('Действие недоступно на этой странице'))
         case "find":w.webContents.focus();w.webContents.send("find");break
         case "searchPage":if(v)active.findInPage(v);else active.stopFindInPage("clearSelection");break
         case "settings":
@@ -493,13 +622,15 @@ async function openProfile(p){
     }
     const timer=setInterval(async()=>{
      if(!p.sleep||closing)return
+     const ram=process.getSystemMemoryInfo()
+     const sleep=p.adaptive&&ram.free/ram.total<0.12?Math.min(p.sleep,2):p.sleep
      for(const t of tabs){
-       if(t===active||t.pinned||t.sleeping||!web(t.getURL())||t.isAudible()||t.isLoading())continue
+       if(t===active||t===companion||t.pinned||t.sleeping||!web(t.getURL())||t.isAudible()||t.isLoading())continue
        const host=new URL(t.getURL()).hostname
        if(['meet.google.com','zoom.us','teams.microsoft.com','discord.com',...p.except].some(h=>host===h||host.endsWith('.'+h)))continue
        try{
         const safe=await t.executeJavaScript("!document.querySelector('input,textarea,form,[contenteditable],iframe,video,audio,canvas')&&!document.pictureInPictureElement")
-        if(safe&&!t.pinned&&active!==t&&!t.isDestroyed()&&Date.now()-t.lastSeen>=p.sleep*60000&&web(t.getURL())&&!t.isAudible()){
+        if(safe&&!t.pinned&&companion!==t&&active!==t&&!t.isDestroyed()&&Date.now()-t.lastSeen>=sleep*60000&&web(t.getURL())&&!t.isAudible()){
          t.sleeping=t.getURL();await t.loadURL('about:blank');update()
         }
        }catch{}
@@ -511,11 +642,16 @@ async function openProfile(p){
     w.on("leave-full-screen",()=>{zen=false;size();update()})
     w.webContents.on("before-input-event", keys);
     const listener = (e, a, v) => {
-      if (e.sender === w.webContents) action(a, v);
+      if(e.sender!==w.webContents||e.senderFrame!==w.webContents.mainFrame)return
+      try{Promise.resolve(action(a,v)).catch(()=>notify('Не удалось выполнить действие'))}
+      catch{notify('Не удалось выполнить действие')}
     };
     ipcMain.on("action", listener);
+    w.on('close',snapshot)
     w.on("closed", () => {
       closing = true;
+      clearTimeout(snapshotTimer)
+      files.close()
       clearInterval(interval);clearInterval(timer);
       if(n.privateMode){ses.clearData().catch(()=>{});ses.closeAllConnections().catch(()=>{})}
       ipcMain.off("action", listener);
@@ -533,7 +669,18 @@ async function openProfile(p){
       )
         tab(e.url);
     if(['site','usage'].includes(p.route))route(p)
-    else tab(p.start==='new'?null:p.start==='search'?p.startUrl:gpt)
+    else if(restore.length){
+      let selected
+      for(const row of restore){
+        tab(row.url)
+        active.space=spaces[row.space]?Number(row.space):0
+        active.group=groups[row.group]?Number(row.group):0
+        active.pinned=!!row.pinned
+        if(row.active)selected=active
+      }
+      if(selected)select(selected)
+      else update()
+    }else tab(['new','restore'].includes(p.start)?null:p.start==='search'?p.startUrl:gpt)
     if (p.poll && !closing&&!n.privateMode) {
       readerView = new WebContentsView({
         webPreferences: {

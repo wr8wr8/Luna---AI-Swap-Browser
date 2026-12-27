@@ -6,7 +6,8 @@
 <link rel="stylesheet" href="browser.css">
 <link rel="stylesheet" href="palette.css">
 <header>
-  <div id="tabs" role="tablist"></div>
+  <button data-a="spaces" title="Пространства и группы"><i data-lucide="layers"></i></button>
+  <div id="tabs"  role="tablist"></div>
   <button data-a="new" title="Новая вкладка"><i data-lucide="plus"></i></button>
   <button data-a="list" title="Все вкладки"><i data-lucide="chevron-down"></i></button>
 </header>
@@ -31,9 +32,9 @@
   <i data-lucide="moon"></i><i data-lucide="globe"></i><i data-lucide="pin"></i><i data-lucide="volume-x"></i><span></span><button title="Закрыть вкладку"><i data-lucide="x"></i></button>
 </div></template>
 <script src="lucide.min.js"></script>
-<div id="edge"></div>
+<button data-a="unsplit" id="companion" hidden></button><div id="edge"></div>
 <aside id="panel" hidden><section></section></aside>
 <script src="material.js"></script>
-<script src="glass.js"></script>
+<script src="library.js"></script><script src="glass.js"></script>
 <script src="browser.js"></script>
 </html>

@@ -4,7 +4,7 @@ const groups=[
 ]
 function openSettings(){
  let selected=state.profiles[0]?.id
- pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna 0.5 · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
+ pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna 0.6.0 · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
  const scroll=pref.querySelector('.scroll')
  const row=(ico,name,desc,control)=>'<div class="opt">'+icon(ico)+'<div class="txt"><b>'+name+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</div>'+control+'</div>'
  const block=(name,...rows)=>'<h4>'+name+'</h4><div class="block">'+rows.join('')+'</div>'
@@ -20,7 +20,7 @@ function openSettings(){
  const search=()=>row('search','Поисковая система','Адресная строка и быстрый поиск Luna',choices('engine',Object.fromEntries(Object.keys(providers).map(n=>[n,n])),'DuckDuckGo'))
  switch(which){
  case 'general':
- scroll.innerHTML=block('Запуск и поиск',row('panels-top-left','При открытии профиля','',choices('start',{chat:'ChatGPT',new:'Новая вкладка',search:'Поисковик'},'chat')),search(),row('arrow-down-wide-narrow','Сначала больше лимита','Сортировать профили по остатку GPT',toggle('sorted')))+profiles(go('search','text-cursor-input','Поиск в адресной строке'),go('settings','settings-2','Все настройки Chromium'))
+ scroll.innerHTML=block('Запуск и поиск',row('panels-top-left','При открытии профиля','',choices('start',{chat:'ChatGPT',new:'Новая вкладка',search:'Поисковик',restore:'Вернуть вкладки'},'chat')),search(),row('arrow-down-wide-narrow','Сначала больше лимита','Сортировать профили по остатку GPT',toggle('sorted')))+profiles(go('search','text-cursor-input','Поиск в адресной строке'),go('settings','settings-2','Все настройки Chromium'))
  break
  case 'search':
  scroll.innerHTML=block('Поиск Luna',search(),row('keyboard','Быстрый переход','Введите запрос и выберите профиль.','<kbd>Ctrl / ⌘ K</kbd>'))+profiles(go('search','globe','Поиск в адресной строке','Откройте «Изменить» в Chromium и выберите поисковик для этого профиля.'))
@@ -52,16 +52,36 @@ function openSettings(){
  scroll.innerHTML=block('Защита Luna',row('shield','Строгий режим','Значения по умолчанию для новых профилей. Для существующих откройте «Прокси и приватность». Запросы уведомлений и геолокации отклоняются.',toggle('privacy')))+profiles(go('privacy','lock-keyhole','Конфиденциальность и безопасность','Очистка истории, разрешения сайтов и cookies.'))
  break
  case 'speed':
- scroll.innerHTML=block('Фоновые вкладки',row('moon','Выгружать из памяти','Вкладки с формами, звуком или видео остаются активными.',choices('sleep',{0:'Никогда',5:'Через 5 мин',15:'Через 15 мин',30:'Через 30 мин',60:'Через 1 час',120:'Через 2 часа'},30)),row('pin','Исключения','Домены через запятую','<input id="except" placeholder="site.ru, mail.ru" value="'+esc((state.except||[]).join(', '))+'">'))+profiles(go('performance','gauge','Производительность Chromium'))
+ scroll.innerHTML=block('Фоновые вкладки',row('gauge','Экономия памяти','Если свободно меньше 12% ОЗУ, выгружать неактивные вкладки через 2 минуты. Не действует при выборе «Никогда».',toggle('adaptive')),row('moon','Выгружать из памяти','Вкладки с формами, звуком или видео остаются активными.',choices('sleep',{0:'Никогда',5:'Через 5 мин',15:'Через 15 мин',30:'Через 30 мин',60:'Через 1 час',120:'Через 2 часа'},30)),row('pin','Исключения','Домены через запятую','<input id="except" placeholder="site.ru, mail.ru" value="'+esc((state.except||[]).join(', '))+'">'))+profiles(go('performance','gauge','Производительность Chromium'))
  break
  case 'pass':
- scroll.innerHTML=block('Portable',row('folder','Папка Data','Рядом с приложением. Для переноса полностью закройте Luna и скопируйте всю папку сборки. Встроенный режим не сохраняет пароли. Cookies могут быть привязаны к ОС.',''))+profiles(go('passwords','key-round','Пароли и автозаполнение'),go('downloads','download','Папка загрузок'))
+ scroll.innerHTML=block('Portable',row('history','Записывать историю','До 3000 адресов на профиль в Data. Временные профили не записывают историю на диск. Восстановление вкладок настраивается отдельно в разделе «Основные».',toggle('remember')),row('folder','Папка Data','Рядом с приложением. Для переноса полностью закройте Luna и скопируйте всю папку сборки. Встроенный режим не сохраняет пароли. Cookies могут быть привязаны к ОС.',''))+profiles(go('passwords','key-round','Пароли и автозаполнение'),go('downloads','download','Папка загрузок'))
  break
  case 'addons':
  scroll.innerHTML=block('Подключение',tool('extensions','blocks','Библиотека расширений','ZIP и ссылки на Chrome Web Store'),row('power','Запуск без расширений','Не загружать ZIP-расширения. Встроенный движок поддерживает часть API Manifest V3.',toggle('basic')))+profiles(go('extensions','puzzle','Управление расширениями'))
  break
  case 'keys':
- scroll.innerHTML=block('Сочетания клавиш',...[['Быстрый переход','K'],['Выбор вкладки','1–8'],['Последняя вкладка','9'],['Масштаб','+ / −'],['Сброс масштаба','0'],['Поиск на странице','F'],['Новая вкладка','T'],['Закрыть вкладку','W'],['Вернуть закрытую вкладку','Shift T'],['Адресная строка','L']].map(([n,k])=>row('keyboard',n,'','<kbd>Ctrl / ⌘ '+k+'</kbd>')))+profiles(go('keys','command','Клавиши расширений'))
+ scroll.innerHTML=block('Нажмите кнопку и выберите букву с Shift или без',
+   ...Object.entries(keyActions).map(([id,[label,fallback]])=>row('keyboard',label,'','<button data-bind="'+id+'">Ctrl / ⌘ '+esc(state.hotkeys?.[id]||fallback)+'</button>')),
+   row('rotate-ccw','Исходные клавиши','Ctrl / ⌘ + 1–9, Tab и масштаб фиксированы.','<button id="resetKeys">Сбросить</button>'))
+ for(const button of scroll.querySelectorAll('[data-bind]')){
+   button.onclick=()=>{
+     button.textContent='Нажмите букву…'
+     button.onkeydown=e=>{
+       e.stopPropagation()
+       e.preventDefault()
+       if(e.key==='Escape')return page('keys')
+       if(!/^Key[A-Z]$/.test(e.code))return
+       const binding=(e.shiftKey?'Shift+':'')+e.code.slice(-1)
+       const keys={...state.hotkeys,[button.dataset.bind]:binding}
+       try{keyMap(keys)}catch{button.textContent='Занято · ещё раз';return}
+       state.hotkeys=keys
+       persist(state);page('keys')
+     }
+   }
+ }
+ $('#resetKeys').onclick=()=>{state.hotkeys={};persist(state);page('keys')}
+ break
  }
  scroll.scrollTop=0;icons()
  const target=$('#target');if(target)target.onchange=()=>selected=target.value
