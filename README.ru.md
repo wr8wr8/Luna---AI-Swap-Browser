@@ -1,41 +1,78 @@
-<p align="center"><img src="docs/luna.svg" width="72" alt="Luna"></p>
+<p align="center"><img src="docs/luna.svg" width="68" alt="Luna"></p>
+<h1 align="center">Luna Browser</h1>
+<p align="center"><strong>Браузер для работы с ИИ и менеджер аккаунтов</strong></p>
+<p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-# Luna · 1.0 beta
+Пока вы пишете отчёт в рабочем профиле, Claude Code или Codex может изучать документацию в соседнем окне. **Luna Browser** разделяет вкладки, cookies и данные сайтов. Вы выбираете, какие сайты открыть агенту и что ему разрешить.
 
-[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases)
+## Скачать ZIP · [1.0 beta 6](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v1.0.0-beta.6)
 
-Профили для вас и ИИ-агентов
-
-## Скачать portable ZIP
-
-| Platform | Luna | Luna Lite | MCP |
+| Платформа | Luna | Luna Lite | MCP |
 | --- | --- | --- | --- |
 | <img src="docs/mac.svg" width="15"> macOS Apple Silicon | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-mac-arm64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-mac-arm64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-mac-arm64.zip) |
 | <img src="docs/mac.svg" width="15"> macOS Intel | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-mac-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-mac-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-mac-x64.zip) |
 | <img src="docs/windows.svg" width="15"> Windows x64 | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-windows-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-windows-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-windows-x64.zip) |
 
-![Luna profiles](docs/Luna-home.png)
+[SHA-256](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/SHA256SUMS.txt) · [GitHub Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases) · [MCP](docs/MCP.md) · [GitHub Actions](https://github.com/wr8wr8/Luna---AI-Swap-Browser/actions)
 
-**Luna** — браузер на Chromium с профилями, планетами, шкалами GPT, разделённым окном, рабочими пространствами, локальными паролями и отдельным режимом для агентов. В полном архиве уже есть сервер MCP.
+**Для повседневной работы выберите Chromium.** В него уже входит MCP. Распакуйте архив целиком в папку с правом записи. Оставьте `luna-mcp` рядом с приложением.
 
-**Luna Lite** — отдельное приложение для чтения текста и ссылок с HTTPS-страниц. Работает без JavaScript, cookies, расширений и авторизации. **Luna MCP** работает самостоятельно со статическими страницами или в отдельном интерактивном профиле Luna. [Инструкция для Codex и Claude](docs/MCP.md)
+> Сборки для macOS имеют локальную подпись без нотарификации Apple. Сборки Windows не подписаны. Система может заблокировать запуск.
 
-### Начало работы
+![Профили Luna с планетами, остатками и временем до сброса](docs/Luna-home.png)
+*Демонстрационные аккаунты и значения лимитов.*
 
-1. Распакуйте весь ZIP в отдельную папку с правом записи. Не отделяйте приложение от luna-mcp. Перед обновлением полностью закройте Luna и сохраните резервную копию Data.
-2. Выберите профиль. В настройках профиля доступны прокси и фильтры. Настройки оформления применятся после перезапуска профиля.
-3. Для подключения GPT включите проверку, откройте профиль и войдите в ChatGPT. Источник — страница chatgpt.com/codex/settings/usage. Шкалы относятся только к показаниям этой страницы. Пока значений нет, видны прочерки.
-4. Для агента откройте MCP и укажите разрешённые HTTPS-сайты. По умолчанию клики и ввод запрещены. Не показывайте агенту конфиденциальные данные.
-5. Мастер-пароль в разделе «Локальные данные» шифрует настройки и записи Luna. Cookies, хранилища сайтов и скачанные файлы в него не входят. Сделайте копию перед включением. Пароль нельзя сбросить.
+## Один профиль для каждого аккаунта
 
-Это бета. Нет нотариального заверения Apple и цифровой подписи Windows. ОС может заблокировать запуск. Полная версия превышает 100 МБ ОЗУ. [Измерения и методика](docs/performance.ru.md) · [Предыдущая версия](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
+- **Менеджер профилей.** Задайте имя, выберите планету и назначьте прокси. Открывайте личный и рабочий аккаунты одного сервиса одновременно.
+- **GPT Hub.** На карточке видны остаток на пять часов и неделю, время до сброса и момент последней проверки. Данные зависят от [страницы использования Codex](https://chatgpt.com/codex/settings/usage) в конкретном аккаунте. Это не общий счётчик всех моделей ChatGPT. Парсер проверен на тестовых страницах.
+- **Вкладки.** Сравнивайте документы в разделённом окне. При восстановлении сессии страницы загружаются по мере открытия.
 
-![Agent profiles](docs/Luna-agents.png)
+## Как подключить ИИ-агента через MCP
 
-## Обновления из GitHub
+1. Откройте **MCP** и создайте временный профиль для задачи.
+2. Укажите разрешённые HTTPS-сайты. По умолчанию редактирование отключено.
+3. Подключите конфигурацию из Luna в Codex или Claude Code. Секрет сеанса храните локально. Доступ можно приостановить или отключить.
 
-В полной Luna нажмите на колокольчик рядом с настройками. Автоматическую проверку можно включить при первом запуске или позже в разделе «Обновления». Можно проверять вручную, получать уведомления о бета-версиях, отложить уведомление на сутки или пропустить релиз. Проверка обращается к GitHub через системную сеть вне прокси профиля. При выгруженной панели она приостанавливается.
+[Настройка клиентов и права доступа →](docs/MCP.md)
 
-Luna загружает ZIP для вашей системы в отдельную папку в «Загрузках» и сверяет размер и SHA-256 с GitHub. Это проверка целостности, она не удостоверяет личность издателя. Закройте Luna, сделайте резервную копию Data и распакуйте ZIP в новую папку. Для переноса профилей скопируйте туда Data. Обновление не заменяет файлы работающего браузера. Из beta 4 и более ранних версий обновитесь вручную.
+## Приватность и антидетект
 
-![Пример уведомления о новой версии](docs/Luna-notification.png)
+Для каждого профиля можно задать прокси, ограничить сторонние трекеры и убрать рекламные метки из ссылок. Сайты всё ещё могут сопоставить сеансы по входу в аккаунт или цифровому отпечатку. Выбор устройства не гарантирует анонимность. Мастер-пароль защищает данные менеджера Luna. Хранилища сайтов Chromium и загрузки остаются за пределами этой защиты.
+
+## Какую версию выбрать
+
+| Версия | Задача | Ограничения |
+| --- | --- | --- |
+| **Luna** | Вкладки, расширения, аккаунты и окна агентов | [Расход памяти](docs/performance.ru.md) превышает 100 МБ |
+| **Lite** | Чтение статических HTTPS-страниц | Без JavaScript, cookies и входа на сайты |
+| **MCP** | Сервер на Rust для клиента ИИ | Для интерактивной работы нужно окно Luna |
+
+## Обновления через GitHub
+
+Нажмите колокольчик для разовой проверки или включите ежедневную проверку при открытой панели профилей. Для бета-версий включите соответствующий канал. Уведомление можно отложить или пропустить версию. Запрос идёт через системную сеть вне прокси профилей.
+
+Luna сверяет размер и SHA-256 архива с данными GitHub. Закройте браузер, сделайте резервную копию `Data`, распакуйте ZIP в новую папку и перенесите туда копию `Data`. С beta 4 и более ранних версий скачайте ZIP вручную.
+
+<details><summary>Стартовая страница и пример уведомления</summary>
+
+![Новая вкладка](docs/Luna-newtab.png)
+![Пример обновления](docs/Luna-notification.png)
+
+</details>
+
+<details>
+<summary>Сборка из исходников и тесты</summary>
+
+Rust 1.90+ · Node.js 24 · Electron 42.11.18
+
+```sh
+cargo build --release --locked
+cargo test --release --locked
+node --test test.cjs tests/agent.cjs
+npx --yes electron@42.11.18 desktop
+```
+
+[CI](.github/workflows/interface.yml) · [MCP tests](docs/MCP.md) · [Performance · RU](docs/performance.ru.md)
+
+</details>
