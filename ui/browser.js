@@ -12,13 +12,16 @@ function hint() {
   field.placeholder = compact.matches ? 'Поиск или адрес' : 'Поиск в ' + provider + ' или адрес сайта'
 }
 compact.onchange = hint
+let localRows=[]
+bar.sources(rows=>{localRows=rows})
+const hideSuggestions=suggestions(field,()=>provider,url=>{bar.send('go',url);field.blur()},height=>bar.send('suggestHeight',height),()=>localRows)
 field.onblur = () => {field.value = address}
 $('form').onsubmit = event => {
   event.preventDefault()
   bar.send('go', field.value)
   field.blur()
 }
-field.onfocus = () => field.select()
+field.onfocus = () => {field.select();bar.send('suggestSources')}
 field.onkeydown = e => {
   if (e.key === 'Escape') {field.value = address; field.blur()}
 }
@@ -62,6 +65,7 @@ bar.update(({name,agent, splitHost, previewEnabled, appearance = {}, avatar, eng
   control('privacy').classList.toggle('protected',tracking)
   control('privacy').title = 'Защита профиля' + (proxy ? ' · Прокси' : '')
   control('home').classList.toggle('private',privateMode)
+  $('#profileLabel').textContent=appearance.focus?'Профили':name
   control('home').title = name + (privateMode ? ' · Приватный режим' : '') + ' · Все профили'
   if ($('img').getAttribute('src') !== avatar) $('img').src = avatar
   provider = engine
@@ -86,6 +90,7 @@ bar.update(({name,agent, splitHost, previewEnabled, appearance = {}, avatar, eng
       if (current !== id || document.activeElement !== field || field.value === address) field.value = url
       address = url
       control('mark').disabled = !url
+      if (current !== id) hideSuggestions()
       if (current !== id) item.scrollIntoView({inline:'nearest'})
       current = id
     }

@@ -13,7 +13,8 @@ const {app,BrowserWindow,WebContentsView,ipcMain,dialog,session,Menu}=require('e
 const path=require('node:path'),fs=require('node:fs'),{spawn}=require('node:child_process')
 const mac=process.platform==='darwin',bin=path.dirname(process.execPath)
 const base=app.isPackaged?__dirname:path.resolve(__dirname,'..')
-const root=app.isPackaged?path.join(bin,mac?'../../..':'.','Data'):process.env.LUNA_TEST_DATA||path.join(base,'Data')
+const installed=mac&&app.isPackaged&&fs.existsSync(path.join(process.resourcesPath,'installed'))
+const root=installed?path.join(app.getPath('appData'),'Luna','Data'):app.isPackaged?path.join(bin,mac?'../../..':'.','Data'):process.env.LUNA_TEST_DATA||path.join(base,'Data')
 const exe=app.isPackaged?path.join(process.resourcesPath,process.platform==='win32'?'luna-core.exe':'luna-core'):process.env.LUNA_CORE||path.join(base,'target/release/luna')
 const ui=name=>path.join(base,'ui',name)
 const {configure}=require('./network')
@@ -23,8 +24,8 @@ const {keyMap}=require(ui('keys.js'))
 const windows=new Map(),busy=new Set(),live={}
 const usageURL='https://chatgpt.com/codex/settings/usage',gpt='https://chatgpt.com/'
 const preload=path.join(__dirname,'bridge.js')
-const updates=require('./updates').updater(require('electron'),require('./package.json').version)
-let home
+const updates=require('./updates').updater(require('electron'),require('./package.json').version,undefined,installed)
+let home,workspace
 function ident(id){if(!/^[a-f0-9-]{32,48}$/.test(id))throw Error('Неверный ID');return id}
 function profile(id){return session.fromPartition('persist:luna-'+ident(id))}
 function folder(id){return path.join(root,'addons',ident(id))}
@@ -48,7 +49,7 @@ function send(id){
  },100).unref()
 }
 function shell(opts){
- const w=new BrowserWindow({backgroundColor:'#14142a',autoHideMenuBar:true,...opts,webPreferences:{preload,sandbox:true,contextIsolation:true}})
+ const w=opts.agentWindow?new BrowserWindow({backgroundColor:'#14142a',autoHideMenuBar:true,...opts,webPreferences:{preload,sandbox:true,contextIsolation:true}}):workspace.surface(opts.title)
  w.webContents.on('will-navigate',e=>e.preventDefault())
  w.webContents.setWindowOpenHandler(()=>({action:'deny'}))
  return w
@@ -101,7 +102,9 @@ app.whenReady().then(async()=>{
  const dns=dnsSettings(prefs?.dns)
  if(dns)app.configureHostResolver(dns)
  Menu.setApplicationMenu(mac?Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'windowMenu'}]):null)
+ workspace=require('./workspace').workspace(preload,()=>showHome())
  createHome()
+ home.show()
 })
 function createHome(){
  dashboardReady=false
@@ -117,7 +120,7 @@ function createHome(){
   const id=require('crypto').randomUUID()
   await openProfile({id,name:"Smoke",net:{privateMode:true},start:'new',device:3,except:[],ext:[],proxy:"http://127.0.0.1:3128"})
   const w=windows.get(id).w
-  const t=w.contentView.children[0].webContents
+  const t=w.contentView.children.at(-1).webContents
   if(!t.getURL().split('?')[0].endsWith('/blank.html'))await new Promise(r=>t.once('did-finish-load',r))
   if(!t.getURL().split('?')[0].endsWith('/blank.html')||t.session.isPersistent())throw Error('session')
   const proxy=await t.session.resolveProxy('https://example.com')
@@ -126,7 +129,7 @@ function createHome(){
   app.quit()
  }catch(e){fs.writeFileSync(path.join(root,'smoke-error'),String(e));app.exit(1)}
 })
- instance.on('closed',()=>{if(home===instance)app.quit()})
+ instance.on('closed',()=>{if(home===instance&&!quitting)app.quit()})
 }
 ipcMain.handle('luna',async(e,op,v)=>{
  if(!home||e.sender!==home.webContents||e.senderFrame!==home.webContents.mainFrame)throw Error('Forbidden')
@@ -191,7 +194,7 @@ ipcMain.handle('luna',async(e,op,v)=>{
    const name='MCP · '+String(v.label||'Agent').slice(0,30)
    const agent={name,origins,edit:v.edit===true,paused:false}
    await openProfile({id,name,avatar:8,device:3,except:[],ext:[],basic:true,privacy:true,net:{privateMode:true,popups:true,media:true,local:true,secure:true,clipboard:true},agent,route:'site',site:origins[0]+'/'})
-   const command=app.isPackaged?path.join(bin,mac?'../../../luna-mcp':'luna-mcp.exe'):path.join(path.dirname(exe),'luna-mcp')
+   const command=installed?path.join(process.resourcesPath,'luna-mcp'):app.isPackaged?path.join(bin,mac?'../../../luna-mcp':'luna-mcp.exe'):path.join(path.dirname(exe),'luna-mcp')
    return {id,command,session:agent.server.session}
  }
  if(op==='agentPause'||op==='agentStop'||op==='agentFocus'){
@@ -239,7 +242,7 @@ function web(u){try{return ['http:','https:'].includes(new URL(u).protocol)}catc
 const {layout}=require('./layout')
 async function openProfile(p){
  const id=ident(p.id),old=windows.get(id)
- if(old){old.w.focus();old.route(p);return}
+ if(old){if(p.route!=="check")old.w.focus();old.route(p);return}
  if(busy.has(id))return
  busy.add(id)
  try{
@@ -257,6 +260,7 @@ async function openProfile(p){
       [1180, 800],
     ][p.device];
     const w = shell({
+      agentWindow:!!p.agent,
       width,
       height,
       minWidth: 390,
@@ -267,6 +271,7 @@ async function openProfile(p){
     const appearance = p.appearance || {}
     let expanded=false, revealed=false, zen=false, panel=false
     const frame=()=>layout(appearance,...w.getContentSize(),expanded,revealed,zen)
+    let suggestionHeight=0
     let previewing=false, companion=null, previewTarget
     function endPreview(){
       previewTarget=null
@@ -365,7 +370,7 @@ async function openProfile(p){
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
         splitHost:companion?(web(companion.getURL())?new URL(companion.getURL()).origin:'Luna'):'',
-        agent:!!p.agent,name: p.name, mac, appearance, previewEnabled, zen, revealed, engine:p.engine || 'DuckDuckGo',
+        agent:!!p.agent,name: p.name, mac:mac&&!!p.agent, appearance, previewEnabled, zen, revealed, engine:p.engine || 'DuckDuckGo',
         avatar: p.photo || 'p'+(p.avatar || 0)+'.png',
         tracking: !!n.tracking,
         back: active?.navigationHistory.canGoBack(),
@@ -384,6 +389,7 @@ async function openProfile(p){
       if (!active) return;
       const bounds=frame()
       const page={...bounds}
+      page.y+=suggestionHeight;page.height=Math.max(1,page.height-suggestionHeight)
       if(previewing){page.y+=152;page.height=Math.max(1,page.height-152)}
       if(companion){
         const left=companion.sidebar&&page.width>800?page.width-Math.min(450,Math.floor(page.width*.4)):Math.floor(page.width*.5)
@@ -391,7 +397,7 @@ async function openProfile(p){
         page.width=left
       }
       active.view.setBounds(page)
-      if(mac)w.setWindowButtonVisibility(bounds.y>5)
+      if(mac&&p.agent)w.setWindowButtonVisibility(bounds.y>5)
       w.webContents.send('bounds',{...bounds,right:companion?page.width+1:0})
     }
     async function park(t){
@@ -415,6 +421,7 @@ async function openProfile(p){
     function select(t) {
       if (!t) return;
       if(panel)showPanel(null)
+      suggestionHeight=0
       if(t===companion||t.space!==active?.space)unsplit()
       folded.delete(t.group)
       endPreview()
@@ -449,7 +456,7 @@ async function openProfile(p){
       else update();
     }
     function load(t, url) {
-      if (web(url)) t.loadURL(url).catch(() => {});
+      if (web(url)){if(panel&&t===active)showPanel(null);t.loadURL(url).catch(() => {})}
     }
     const closed=[]
     function tabMenu(target) {
@@ -491,7 +498,7 @@ async function openProfile(p){
         }},
         {label:'Закрыть вкладку',click:()=>close(target)}
       ]
-      Menu.buildFromTemplate(items).popup({window:w})
+      Menu.buildFromTemplate(items).popup({window:w.host||w})
     }
     function zoom(delta) {
       const percent=delta?Math.round(active.getZoomFactor()*100)+delta:100
@@ -551,7 +558,7 @@ async function openProfile(p){
        if(d.selectionText||d.isEditable)menu.push({role:'copy'})
        if(d.isEditable)menu.push({role:'paste'})
        menu.push({role:'selectAll'})
-       Menu.buildFromTemplate(menu).popup({window:w})
+       Menu.buildFromTemplate(menu).popup({window:w.host||w})
       })
       if(restoring){
         t.space=restoring.space;t.group=restoring.group;t.pinned=restoring.pinned
@@ -638,6 +645,11 @@ async function openProfile(p){
       if(p.agent&&['privateSearch','assistant','compare','draft','pinChat','gpt','usage','vault'].includes(a))return notify('Действие недоступно в профиле агента')
       const t = tabs.find((x) => x.id === v);
       switch (a) {
+        case 'suggestHeight':
+          suggestionHeight=Math.min(220,Math.max(0,Number(v)||0));return size()
+        case 'suggestSources':
+          return w.webContents.send('sources',p.agent||n.privateMode?[]:
+            marks.concat(p.remember?lib.read('history').slice(0,150):[]).filter(x=>valid(x.url)).slice(0,300).map(({title,url})=>({title,url})))
         case "unsplit":unsplit();return update()
         case "split":{
           if(companion){unsplit();return update()}
@@ -665,7 +677,7 @@ async function openProfile(p){
                 update()
               }
             }))
-          ]).popup({window:w})
+          ]).popup({window:w.host||w})
         case "expanded": expanded=!!v;return size()
         case "reveal":
           if(zen&&v){zen=false;w.setFullScreen(false)}
@@ -709,7 +721,7 @@ async function openProfile(p){
           return Menu.buildFromTemplate(tabs.map(x=>({
             label:(x.sleeping||x.getTitle()||'Новая вкладка').slice(0,80).replaceAll('&','&&'),
             type:'radio',checked:x===active,click:()=>select(x)
-          }))).popup({window:w})
+          }))).popup({window:w.host||w})
         case "assistant":return beside(gpt,true)
         case "compare":tab(gpt);return beside(gpt)
         case "notebook":return notes()
@@ -761,7 +773,7 @@ async function openProfile(p){
             {label:p.proxy?'Прокси настроен':'Без прокси профиля',enabled:false},
             {label:n.privateMode?'Приватный сеанс':'Постоянный сеанс',enabled:false},
             {label:'Управление профилями',click:()=>action('home')}
-          ]).popup({window:w})
+          ]).popup({window:w.host||w})
         case "menu": {
           const entry = (label,key)=>({label,click:()=>action(key)})
           return Menu.buildFromTemplate([
@@ -780,7 +792,7 @@ async function openProfile(p){
             {label:'GPT и блокнот',submenu:[entry('Блокнот и промпты','notebook'),entry('ChatGPT справа','assistant'),entry('Два чата рядом','compare'),entry('Пересказать страницу…','summary'),entry('Закрепить чат','pinChat')]},
             {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты GPT','usage'),
             {type:'separator'},entry('Все профили','home'),entry('Настройки','settings')
-          ]).popup({window:w})
+          ]).popup({window:w.host||w})
         }
         case "close":
           close(t);
@@ -808,7 +820,7 @@ async function openProfile(p){
           if(marks[v.index])marks[v.index].folder=String(v.name).trim().slice(0,80)
           storeMarks();return manager('marks')
         case "bookmarkFile":
-          return bookmarkFile(w,v,marks).then(rows=>{
+          return bookmarkFile(w.host||w,v,marks).then(rows=>{
             if(!closing){marks=rows;storeMarks();manager('marks')}
           }).catch(()=>notify('Проверьте файл закладок'))
         case "removeRecord":
@@ -839,10 +851,10 @@ async function openProfile(p){
           if(dx<1||dy<1||x+dx>width||y+dy>height)return
           const bytes=cropImage.crop({x,y,width:dx,height:dy}).toPNG()
           showPanel(null)
-          return dialog.showSaveDialog(w,{defaultPath:'Luna.png',filters:[{name:'PNG',extensions:['png']}]}).then(({filePath})=>filePath&&fs.promises.writeFile(filePath,bytes))
+          return dialog.showSaveDialog(w.host||w,{defaultPath:'Luna.png',filters:[{name:'PNG',extensions:['png']}]}).then(({filePath})=>filePath&&fs.promises.writeFile(filePath,bytes))
         }
         case "full":case "visible":case "reader":case "pip":
-          return pageTool(w,active,a,showPanel).catch(()=>notify('Действие недоступно на этой странице'))
+          return pageTool(w.host||w,active,a,showPanel).catch(()=>notify('Действие недоступно на этой странице'))
         case "find":w.webContents.focus();w.webContents.send("find");break
         case "searchPage":if(v)active.findInPage(v);else active.stopFindInPage("clearSelection");break
         case "settings":
@@ -860,17 +872,20 @@ async function openProfile(p){
           tab(usageURL);
           break;
         case "reload":
+          if(active.failed)return action("retry")
           if(active.isLoading()) active.stop(); else active.reload();
           break;
         case "back":
+          if(panel)showPanel(null)
           active.navigationHistory.goBack();
           break;
         case "forward":
+          if(panel)showPanel(null)
           active.navigationHistory.goForward();
           break;
         case "go": {
           const s = v.trim();
-          if(s)load(active,web(s)?s:searchLink(p.engine,s))
+          if(s){load(active,web(s)?s:searchLink(p.engine,s));active.focus()}
         }
       }
     }
@@ -973,7 +988,7 @@ async function openProfile(p){
       if(reader&&!reader.isDestroyed())reader.close();
       if(p.agent){p.agent.server?.stop();agents.delete(id)}
       windows.delete(id);
-      if(!windows.size&&!home&&!quitting){
+      if(p.agent&&!windows.size&&!home&&!quitting){
         if(access.locked)access.lock().then(()=>showHome())
         else showHome()
       }
@@ -1002,6 +1017,14 @@ async function openProfile(p){
       tabs.push(...pending)
       select(pending[Math.max(0,restore.findIndex(row=>row.active))])
     }else tab(['new','restore'].includes(p.start)?null:p.start==='search'?p.startUrl:gpt)
+    if(!p.agent&&p.route!=='check'){
+      w.on('activate',()=>{
+        if(panel||!active)return
+        if(active.blankURL&&(!active.getURL()||active.blankURL===active.getURL()))action('address')
+        else active.focus()
+      })
+      w.focus()
+    }
     if(p.route==='vault')action('vault')
     if (p.poll && !closing&&!n.privateMode) {
       poll();

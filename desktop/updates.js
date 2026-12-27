@@ -13,14 +13,14 @@ function higher(a,b){
   for(let i=0;i<4;i++)if(a[i]!==b[i])return a[i]>b[i]
   return false
 }
-function candidate(rows,current,target,beta){
+function candidate(rows,current,target,beta,installed=false){
   let best=version('v'+current),result=null
   if(!best||!Array.isArray(rows))throw Error('Неверные данные релиза')
   for(const row of rows){
     const tag=row?.tag_name
     const next=typeof tag==='string'&&version(tag)
     if(!next||row.draft||(!beta&&(row.prerelease||next[3]!==Infinity))||!higher(next,best))continue
-    const name='Luna-'+tag+'-Portable-'+target+'.zip'
+    const name=installed?'Luna-'+tag+'-'+target+'.dmg':'Luna-'+tag+'-Portable-'+target+'.zip'
     const url=releases+'/download/'+tag+'/'+name
     const asset=Array.isArray(row.assets)&&row.assets.find(a=>a.name===name&&a.browser_download_url===url&&
       a.state==='uploaded'&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=512*1024*1024&&/^sha256:[0-9a-f]{64}$/.test(a.digest))
@@ -40,7 +40,7 @@ async function verify(file,asset){
   }
   return size===asset.bytes&&hash.digest('hex')===asset.digest
 }
-function updater({app,session,shell},current,target=targets[process.platform+'-'+process.arch]){
+function updater({app,session,shell},current,target=targets[process.platform+'-'+process.arch],installed=false){
   let net,offer,active,checking=false,saved,waiting
   function transport(){
     if(!net){
@@ -67,7 +67,7 @@ function updater({app,session,shell},current,target=targets[process.platform+'-'
     try{
       const response=await transport().fetch(endpoint,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'application/vnd.github+json'}})
       if(!response.ok)throw Error('GitHub · HTTP '+response.status)
-      offer=candidate(await response.json(),current,target,beta===true)
+      offer=candidate(await response.json(),current,target,beta===true,installed)
       return offer&&{tag:offer.tag,bytes:offer.bytes,name:offer.name}
     }finally{checking=false}
   }

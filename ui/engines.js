@@ -8,8 +8,15 @@ const providers={
 }
 function searchLink(engine,text,forceSearch=false){
  const value=text.trim()
- if(!forceSearch && /^(https:\/\/)?[\w.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(value))
-  return /^https:/i.test(value)?value:'https://'+value
+ if(!forceSearch&&!/\s/.test(value)){
+  try{
+   const explicit=/^https?:\/\//i.test(value)
+   const local=/^(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/?#]|$)/i.test(value)
+   const url=new URL(explicit?value:(local?'http://':'https://')+value)
+   if(!url.username&&!url.password&&(explicit||local||url.hostname.includes('.')&&/\.[a-z0-9-]+$/i.test(url.hostname)))
+    return explicit?value:url.href
+  }catch{}
+ }
  return (Object.hasOwn(providers,engine)?providers[engine]:providers.DuckDuckGo)+encodeURIComponent(value)
 }
 if(typeof module!=='undefined')module.exports={searchLink}

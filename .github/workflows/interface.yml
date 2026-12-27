@@ -39,21 +39,22 @@ jobs:
         run: |
           set -eu
           arch=${{ matrix.arch }}
-          target=arm64
-          if [[ "$arch" == x64 ]]; then target=x86_64; fi
-          mkdir -p Lite/LunaLite.app/Contents/MacOS
-          cp lite/Info.plist Lite/LunaLite.app/Contents/
-          swiftc -Osize -target "$target-apple-macos12.0" lite/Luna.swift -o Lite/LunaLite.app/Contents/MacOS/LunaLite
           codesign -f -s - --timestamp=none luna-mcp
-          cp luna-mcp Lite/LunaLite.app/Contents/MacOS/
-          codesign -f --deep -s - --timestamp=none Lite/LunaLite.app
-          codesign --verify --deep --strict Lite/LunaLite.app
-          lipo Lite/LunaLite.app/Contents/MacOS/LunaLite -verify_arch "$target"
-          lipo luna-mcp -verify_arch "$target"
-          if [[ "$arch" == x64 ]]; then
-            /usr/bin/time -l Lite/LunaLite.app/Contents/MacOS/LunaLite --smoke
-          fi
-          ditto -c -k --keepParent Lite/LunaLite.app LunaLite-${{ github.ref_name }}-mac-$arch.zip
+          mkdir installer
+          ditto dist/Luna-darwin-$arch/Luna.app installer/Luna.app
+          cp luna-mcp installer/Luna.app/Contents/Resources/
+          touch installer/Luna.app/Contents/Resources/installed
+          codesign --force --deep --sign - --timestamp=none installer/Luna.app
+          codesign --verify --deep --strict installer/Luna.app
+          python3 -m venv "$RUNNER_TEMP/dmg"
+          "$RUNNER_TEMP/dmg/bin/pip" install dmgbuild==1.6.7
+          image=Luna-${{ github.ref_name }}-mac-$arch.dmg
+          "$RUNNER_TEMP/dmg/bin/dmgbuild" -s tests/dmg.py Luna "$image"
+          hdiutil verify "$image"
+          hdiutil attach "$image" -readonly -nobrowse -mountpoint "$RUNNER_TEMP/luna-volume"
+          test "$(readlink "$RUNNER_TEMP/luna-volume/Applications")" = /Applications
+          codesign --verify --deep --strict "$RUNNER_TEMP/luna-volume/Luna.app"
+          hdiutil detach "$RUNNER_TEMP/luna-volume"
           zip -9 LunaMCP-${{ github.ref_name }}-mac-$arch.zip luna-mcp
           cp luna-mcp dist/Luna-darwin-$arch/
           cd dist/Luna-darwin-${{ matrix.arch }}
@@ -84,15 +85,7 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory LiteWindows
-          Copy-Item luna-mcp.exe LiteWindows/
           Copy-Item luna-mcp.exe dist/Luna-win32-x64/
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /optimize+ /utf8output /codepage:65001 /out:LiteWindows\LunaLite.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll lite\Luna.cs
-          if ($LASTEXITCODE -ne 0) { throw 'Lite build failed' }
-          $lite=Start-Process LiteWindows/LunaLite.exe -ArgumentList '--smoke' -PassThru
-          if (!$lite.WaitForExit(20000) -or $lite.ExitCode -ne 0) { throw 'Lite startup failed' }
-          Write-Host "Lite startup working set bytes: $(Get-Content lite-memory.txt)"
-          7z a -tzip -mx=9 LunaLite-${{ github.ref_name }}-windows-x64.zip ./LiteWindows
           7z a -tzip -mx=9 LunaMCP-${{ github.ref_name }}-windows-x64.zip ./luna-mcp.exe
           7z a -tzip -mx=7 Luna-${{ github.ref_name }}-Portable-windows-x64.zip ./dist/Luna-win32-x64
           $env:LUNA_SMOKE="1"
@@ -100,10 +93,29 @@ jobs:
           if (!$p.WaitForExit(60000)) { throw "Timeout" }
           if (Test-Path ./dist/Luna-win32-x64/Data/smoke-error) { Get-Content ./dist/Luna-win32-x64/Data/smoke-error }
           Get-Content ./dist/Luna-win32-x64/Data/smoke-ok
+      - uses: actions/setup-python@v6
+        if: matrix.arch == 'x64'
+        with:
+          python-version: '3.12'
+      - name: Test typing, navigation, search and profile switching before publishing
+        if: matrix.arch == 'x64'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -eu
+          python -m pip install psutil==7.0.0 playwright==1.55.0
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            ditto -x -k Luna-*-Portable-mac-x64.zip typing
+          else
+            7z x Luna-*-Portable-windows-x64.zip -otyping
+          fi
+          python tests/release_memory.py typing
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}-${{ matrix.arch }}
-          path: 'Luna*.zip'
+          path: |
+            Luna*.zip
+            Luna*.dmg
           compression-level: 0
   publish:
     if: startsWith(github.ref, 'refs/tags/')
@@ -120,8 +132,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          sha256sum *.zip > SHA256SUMS.txt
+          sha256sum *.zip *.dmg > SHA256SUMS.txt
           test "$(ls Luna-*.zip | wc -l)" -eq 3
-          test "$(ls LunaLite-*.zip | wc -l)" -eq 3
+          test "$(ls Luna-*.dmg | wc -l)" -eq 2
           test "$(ls LunaMCP-*.zip | wc -l)" -eq 3
-          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false --title "Luna Browser $GITHUB_REF_NAME" --notes-file docs/release.md Luna*.zip SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false --title "Luna Browser $GITHUB_REF_NAME" --notes-file docs/release.md Luna*.zip Luna*.dmg SHA256SUMS.txt

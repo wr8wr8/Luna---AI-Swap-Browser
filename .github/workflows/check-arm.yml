@@ -23,20 +23,32 @@ jobs:
           cd smoke
           gh release download "$version" -p '*mac-arm64.zip' -p SHA256SUMS.txt
           grep 'mac-arm64.zip$' SHA256SUMS.txt > arm.txt
-          test "$(wc -l < arm.txt)" -eq 3
+          test "$(wc -l < arm.txt)" -eq 2
           shasum -a 256 -c arm.txt
           ditto -x -k Luna-*-Portable-mac-arm64.zip desktop
-          ditto -x -k LunaLite-*-mac-arm64.zip lite
           ditto -x -k LunaMCP-*-mac-arm64.zip cli
           codesign --verify --deep --strict desktop/Luna.app
-          codesign --verify --deep --strict lite/LunaLite.app
           cmp cli/luna-mcp desktop/luna-mcp
-          cmp cli/luna-mcp lite/LunaLite.app/Contents/MacOS/luna-mcp
-      - name: Test native reader and MCP discovery
+      - name: Install from DMG and launch the installed application
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=v$(python3 -c 'import json; print(json.load(open("desktop/package.json"))["version"])')
+          cd smoke
+          gh release download "$version" -p '*mac-arm64.dmg'
+          grep 'mac-arm64.dmg$' SHA256SUMS.txt | shasum -a 256 -c -
+          hdiutil attach Luna-*.dmg -readonly -nobrowse -mountpoint "$RUNNER_TEMP/LunaVolume"
+          ditto "$RUNNER_TEMP/LunaVolume/Luna.app" "$RUNNER_TEMP/Luna.app"
+          hdiutil detach "$RUNNER_TEMP/LunaVolume"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Luna.app"
+          cmp cli/luna-mcp "$RUNNER_TEMP/Luna.app/Contents/Resources/luna-mcp"
+          LUNA_SMOKE=1 "$RUNNER_TEMP/Luna.app/Contents/MacOS/Luna"
+          cat "$HOME/Library/Application Support/Luna/Data/smoke-ok"
+      - name: Test MCP discovery
         run: |
           set -euo pipefail
           cd smoke
-          /usr/bin/time -l lite/LunaLite.app/Contents/MacOS/LunaLite --smoke
           cli/luna-mcp --origin https://example.com > result.jsonl <<'JSON'
           {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"release-check","version":"1"}}}
           {"jsonrpc":"2.0","method":"notifications/initialized"}

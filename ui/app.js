@@ -128,9 +128,9 @@ function fillCard(el,p){
       devices[p.device] +
       '</div><button class="quota" title="Остаток лимитов GPT">' +
       bars(q)+'<div class="stamp">'+(q?(Date.now()-q.time>600000?'Устарело · ':'GPT · ')+new Date(q.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):p.poll?'Проверить GPT':'Подключить GPT')+'</div>'+
-      '</button><button class="launch">' +
+      '</button><button class="launch" aria-label="Открыть профиль">' +
       (status.open ? "Перейти" : "Открыть") +
-      icon("arrow-up-right") +
+      icon("arrow-right") +
       "</button>";
     if(status.open){
       const label=document.createElement('span')
@@ -140,12 +140,13 @@ function fillCard(el,p){
     }
     el.querySelector(".tool").onclick=()=>tools(p);el.querySelector(".icon").onclick = () => edit(p);
     el.querySelector(".quota").onclick = () => limits(p);
+    el.onclick=e=>{if(!e.target.closest('button'))launch(p)}
     el.querySelector(".launch").onclick = () => launch(p);
     el.meterKey=meterKey(q);
 }
 async function launch(p, route='home',tab=null,site=null) {
  
- try{await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,adsList:state.adsList,denyList:state.denyList,report:state.report,hotkeys:state.hotkeys,remember:!!state.remember,adaptive:!!state.adaptive,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})}catch(err){toast(err.message);return}
+ try{await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start||'new',startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,adsList:state.adsList,denyList:state.denyList,report:state.report,hotkeys:state.hotkeys,remember:!!state.remember,adaptive:!!state.adaptive,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})}catch(err){toast(err.message);return}
  dialog.close()
  if(state.unloadDashboard&&route==='home'&&!p.poll){
    const saved=writes
@@ -217,7 +218,7 @@ function edit(old) {
       '</select><select id="profileTint" aria-label="Цвет профиля">'+['Общий цвет','Сирень','Мята','Голубой','Персик','Роза'].map((name,i)=>{
         const value=['','violet','mint','blue','peach','rose'][i]
         return '<option value="'+value+'" '+(value===p.tint?'selected':'')+'>'+name+'</option>'
-      }).join('')+'</select><small>Пресет задаёт размер окна. Размер не меняет систему или IP.</small><details id="network" '+(p.proxy?'open':'')+'><summary>Сеть и приватность'+(p.proxy?' · Прокси':'')+'</summary><small>Прокси для этого профиля · HTTP, HTTPS, SOCKS5</small><input id="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://host:1080" value="'+esc(p.proxy||'')+'"><small>Пустое поле — системная сеть. Временный сеанс отключает ZIP-расширения. Настройки и скачанные файлы остаются. Без логина и пароля. Изменения вступят в силу после перезапуска профиля.</small>'+[['privateMode','Не сохранять сеанс после закрытия'],['tracking','Блокировать известные трекеры'],['cookies','Ограничить сторонние cookies'],['signals','Отправлять DNT и GPC'],['rtc','Ограничить WebRTC'],['media','Блокировать камеру и микрофон'],
+      }).join('')+'</select><small>iPhone включает мобильную область просмотра. Пресеты не меняют систему или IP.</small><details id="network" '+(p.proxy?'open':'')+'><summary>Сеть и приватность'+(p.proxy?' · Прокси':'')+'</summary><small>Прокси для этого профиля · HTTP, HTTPS, SOCKS5</small><input id="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://host:1080" value="'+esc(p.proxy||'')+'"><small>Пустое поле — системная сеть. Временный сеанс отключает ZIP-расширения. Настройки и скачанные файлы остаются. Без логина и пароля. Изменения вступят в силу после перезапуска профиля.</small>'+[['privateMode','Не сохранять сеанс после закрытия'],['tracking','Блокировать известные трекеры'],['cookies','Ограничить сторонние cookies'],['signals','Отправлять DNT и GPC'],['rtc','Ограничить WebRTC'],['media','Блокировать камеру и микрофон'],
         ['clean','Удалять UTM и рекламные метки при переходах'],
         ['secure','Только HTTPS и WSS · блокировать HTTP и WS'],
         ['referrer','Скрывать Referer между разными источниками'],

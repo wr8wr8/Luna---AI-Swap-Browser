@@ -4,9 +4,9 @@ const groups=[
 ]
 function openSettings(initialPage='general'){
  let selected=state.profiles[0]?.id
- pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
+ pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
  const version=pref.querySelector('.version')
- api('version').then(value=>{version.lastChild.textContent='Luna '+value+' · Portable'})
+ api('version').then(value=>{version.lastChild.textContent='Luna '+value})
  const scroll=pref.querySelector('.scroll')
  const row=(ico,name,desc,control)=>'<div class="opt">'+icon(ico)+'<div class="txt"><b>'+name+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</div>'+control+'</div>'
  const block=(name,...rows)=>'<h4>'+name+'</h4><div class="block">'+rows.join('')+'</div>'
@@ -28,7 +28,7 @@ function openSettings(initialPage='general'){
  drawRelease()
  break
  case 'general':
- scroll.innerHTML=block('Запуск и поиск',row('panels-top-left','При открытии профиля','',choices('start',{chat:'ChatGPT',new:'Новая вкладка',search:'Поисковик',restore:'Вернуть вкладки'},'chat')),search(),row('arrow-down-wide-narrow','Сначала больше лимита','Сортировать профили по остатку GPT',toggle('sorted')))+profiles(go('search','text-cursor-input','Поиск в адресной строке'),go('settings','settings-2','Все настройки Chromium'))
+ scroll.innerHTML=block('Запуск и поиск',row('panels-top-left','При открытии профиля','',choices('start',{chat:'ChatGPT',new:'Новая вкладка',search:'Поисковик',restore:'Вернуть вкладки'},'new')),search(),row('arrow-down-wide-narrow','Сначала больше лимита','Сортировать профили по остатку GPT',toggle('sorted')))+profiles(go('search','text-cursor-input','Поиск в адресной строке'),go('settings','settings-2','Все настройки Chromium'))
  break
  case 'search':
  scroll.innerHTML=block('Поиск Luna',search(),row('keyboard','Быстрый переход','Введите запрос и выберите профиль.','<kbd>Ctrl / ⌘ K</kbd>'))+profiles(go('search','globe','Поиск в адресной строке','Откройте «Изменить» в Chromium и выберите поисковик для этого профиля.'))
@@ -72,7 +72,7 @@ function openSettings(initialPage='general'){
  tool('protect','lock','Мастер-пароль Luna','Шифрование настроек, истории, закладок, списка загрузок, заметок и отчётов. Не включает данные сайтов и скачанные файлы.'),
  row('timer','Автоблокировка','Если включён мастер-пароль, скрывает окна при простое компьютера',choices('idleLock',{0:'Никогда',1:'1 мин',5:'5 мин',15:'15 мин',30:'30 мин'},0)),
  row('fingerprint','Touch ID или Windows Hello','Дополнительный способ разблокировки уже запущенной Luna после первого входа',toggle('biometric'))
- )+block('Portable',row('history','Записывать историю','До 3000 адресов на профиль в Data. Временные профили не записывают историю на диск. Восстановление вкладок настраивается отдельно в разделе «Основные».',toggle('remember')),row('folder','Папка Data','Рядом с приложением. Для переноса полностью закройте Luna и скопируйте всю папку сборки. Пароли доступны через меню профиля → Luna Vault. Шифрование охватывает только хранилище паролей. Cookies могут быть привязаны к ОС.',''))+profiles(go('passwords','key-round','Пароли и автозаполнение'),go('downloads','download','Папка загрузок'))
+ )+block('Локальные данные',row('history','Записывать историю','До 3000 адресов на профиль в Data. Временные профили не записывают историю на диск. Восстановление вкладок настраивается отдельно в разделе «Основные».',toggle('remember')),row('folder','Папка Data','Рядом с приложением. Для переноса полностью закройте Luna и скопируйте всю папку сборки. Пароли доступны через меню профиля → Luna Vault. Шифрование охватывает только хранилище паролей. Cookies могут быть привязаны к ОС.',''))+profiles(go('passwords','key-round','Пароли и автозаполнение'),go('downloads','download','Папка загрузок'))
  break
  case 'addons':
  scroll.innerHTML=block('Подключение',tool('extensions','blocks','Библиотека расширений','ZIP и ссылки на Chrome Web Store'),row('power','Запуск без расширений','Не загружать ZIP-расширения. Встроенный движок поддерживает часть API Manifest V3.',toggle('basic')))+profiles(go('extensions','puzzle','Управление расширениями'))

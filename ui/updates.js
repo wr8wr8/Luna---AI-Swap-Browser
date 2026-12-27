@@ -10,7 +10,7 @@ function releaseNotice(prompt=false){
   if(pref.open||dialog.open||document.hidden)return
   notice.innerHTML='<div class="releaseIcon">'+icon(prompt?'bell':'cloud-download')+'</div><div><b></b><small></small><div class="releaseActions"><button class="accept"></button><button class="later"></button></div></div>'
   notice.querySelector('b').textContent=prompt?'Уведомлять об обновлениях?':'Доступна Luna '+release.offer.tag.slice(1)
-  notice.querySelector('small').textContent=prompt?'Luna будет проверять GitHub раз в сутки через системную сеть.':'Новая portable-версия · '+sizeLabel()
+  notice.querySelector('small').textContent=prompt?'Luna будет проверять GitHub раз в сутки через системную сеть.':'Новая версия · '+sizeLabel()
   const accept=notice.querySelector('.accept'),no=notice.querySelector('.later')
   accept.textContent=prompt?'Включить':'Подробнее'
   no.textContent=prompt?'Нет, спасибо':'Позже'
@@ -43,7 +43,7 @@ function drawRelease(){
   if(!card)return
   for(const key of ['betaUpdates','autoUpdates'])pref.querySelector('[data-key="'+key+'"]').disabled=busy
   card.innerHTML='<div class="releaseLine"><div class="releaseIcon">'+icon(phase==='saved'||phase==='latest'?'check':'moon')+'</div><div><small></small><b></b></div></div><p role="status"></p><div class="releaseActions"></div>'
-  card.querySelector('small').textContent='Luna '+release.version+' · Portable'
+  card.querySelector('small').textContent='Luna '+release.version
   card.querySelector('b').textContent=({checking:'Проверяем GitHub…',latest:'Обновлений для этого канала нет',download:'Загрузка обновления',saved:'Архив проверен',error:'Не удалось проверить релизы'})[phase]||(offer?'Доступна версия '+offer.tag.slice(1):'Обновления Luna')
   const description=card.querySelector('p')
   description.textContent=release.message||(offer?offer.name+' · '+sizeLabel():'Проверка использует системную сеть и не отправляет данные профилей.')
@@ -63,7 +63,7 @@ function drawRelease(){
   }else if(!busy){
     if(phase==='saved')action('Показать в папке',()=>api('releaseReveal'),true)
     else if(offer){
-      action('Скачать ZIP',downloadRelease,true)
+      action(offer.name.endsWith('.dmg')?'Скачать DMG':'Скачать ZIP',downloadRelease,true)
       action(state.skipRelease===offer.tag?'Вернуть уведомления':'Пропустить версию',()=>{
         state.skipRelease=state.skipRelease===offer.tag?null:offer.tag
         persist(state);drawRelease()
@@ -89,7 +89,7 @@ async function downloadRelease(){
     const ok=await api('releaseDownload',release.offer.tag)
     release.phase=ok?'saved':'idle'
     if(ok){
-      release.message='SHA-256 совпадает с GitHub. Закройте Luna, сохраните копию Data и распакуйте ZIP в новую папку. Для переноса профилей скопируйте туда Data.'
+      release.message=release.offer.name.endsWith('.dmg')?'SHA-256 проверен. Закройте Luna, откройте DMG и перетащите Luna в Программы.':'SHA-256 совпадает с GitHub. Закройте Luna, сохраните копию Data и распакуйте ZIP в новую папку. Для переноса профилей скопируйте туда Data.'
       if(!pref.open)toast('Обновление Luna проверено. Архив в Загрузках.')
     }
   }catch{

@@ -360,3 +360,23 @@ test('wrong hash never publishes an archive, successful download keeps Data inta
  assert.equal(path.basename(reveal),release.name)
  assert.equal(fs.readFileSync(reveal,'utf8'),'good')
 })
+test('installed macOS accepts a DMG for its own architecture only',()=>{
+ const {candidate}=require('./desktop/updates')
+ const row=githubFixture('v1.0.0-beta.7')
+ const a=row.assets[0]
+ const pick=()=>candidate([row],'1.0.0-beta.6','mac-arm64',true,true)
+ assert.equal(pick(),null)
+ a.name='Luna-v1.0.0-beta.7-mac-arm64.dmg'
+ a.browser_download_url=a.browser_download_url.replace(/[^/]+$/,a.name)
+ assert.equal(pick().name,a.name)
+ assert.equal(candidate([row],'1.0.0-beta.6','mac-x64',true,true),null)
+ assert.equal(candidate([row],'1.0.0-beta.6','mac-arm64',true),null)
+})
+test('address recognition keeps URLs, ports and Unicode domains separate from queries',()=>{
+ const go=text=>require('./ui/engines').searchLink('Google',text)
+ assert.equal(go('localhost:8080/a'),'http://localhost:8080/a')
+ assert.equal(go('пример.рф'),'https://xn--e1afmkfd.xn--p1ai/')
+ assert.equal(go('example.org:8443/path'),'https://example.org:8443/path')
+ assert.equal(go('two words'),'https://www.google.com/search?q=two%20words')
+ assert(go('javascript:alert(1)').startsWith('https://www.google.com/'))
+})

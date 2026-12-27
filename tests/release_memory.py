@@ -70,9 +70,14 @@ def run():
                 assert proc.poll() is None
                 time.sleep(0.1)
             port = int(port_file.read_text().splitlines()[0])
+            time.sleep(1)
             browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
             ctx = browser.contexts[0]
-            ctx.route("https://**/*", lambda route: route.abort())
+            ctx.route("https://**/*", lambda route: route.abort("connectionrefused"))
+            ctx.route("https://luna.test/**", lambda route: route.fulfill(
+                content_type="text/html", body="<title>Local page</title><input style='margin:120px' id='typing'>"))
+            ctx.route("https://duckduckgo.com/**", lambda route: route.fulfill(
+                content_type="text/html", body="<title>Search result</title>"))
             for _ in range(150):
                 home = next((p for p in ctx.pages if p.url.endswith("/index.html")), None)
                 if home:
@@ -88,13 +93,48 @@ def run():
                     state.start='new'
                     return launch({...state.profiles[i],device:3,poll:false})
                 }""", i)
-                home.wait_for_function("i=>live[state.profiles[i].id]?.tabs?.length===1", arg=i)
+                home.wait_for_function("i=>live[state.profiles[i].id]?.tabs?.length===1", arg=i, polling=100)
                 measure(f"profiles-{i+1}", root)
+                window = [p for p in ctx.pages if p.url.endswith("/browser.html")][-1]
+                if not i:
+                    address = window.locator("form input")
+                    address.click()
+                    window.keyboard.type("git")
+                    window.locator("#suggestions").get_by_text("github.com", exact=False).first.wait_for(timeout=4000)
+                    window.keyboard.press("Control+a" if sys.platform != "darwin" else "Meta+a")
+                    window.keyboard.type("https://broken.test/")
+                    window.keyboard.press("Enter")
+                    window.locator("#panel.navigation-error").wait_for(timeout=5000)
+                    address.click()
+                    address.select_text()
+                    window.keyboard.type("luna.test")
+                    window.keyboard.press("Enter")
+                    window.wait_for_function("()=>address.startsWith('https://luna.test')", timeout=5000)
+                    site = next(p for p in ctx.pages if p.url.startswith("https://luna.test"))
+                    site.wait_for_load_state()
+                    site.wait_for_function("()=>document.readyState==='complete'")
+                    site.wait_for_timeout(1100)
+                    site.locator("#typing").click()
+                    assert site.evaluate("document.activeElement.id") == "typing"
+                    site.keyboard.type("test")
+                    assert site.locator("#typing").input_value() == "test"
+                    with ctx.expect_page() as tab:
+                        window.locator('[data-a="new"]').click()
+                    blank = tab.value
+                    blank.locator("form input").click()
+                    blank.keyboard.type("luna search")
+                    blank.keyboard.press("Enter")
+                    blank.wait_for_url("https://duckduckgo.com/?q=luna%20search", timeout=5000)
+                    window.locator('[role="tab"] button').last.click()
+                    print("Navigation, error recovery, website input and search passed", flush=True)
+                window.locator('[data-a="home"]').click()
+                home.wait_for_selector("article")
+
             windows = [p for p in ctx.pages if p.url.endswith("/browser.html")]
             assert len(windows) == 2
-            windows[1].close()
+            windows[1].evaluate("setTimeout(()=>bar.send('close',current),100)")
             home.wait_for_function("()=>!live[state.profiles[1].id]")
-            home.bring_to_front()
+            home.wait_for_selector("article")
             home.evaluate("openSettings()")
             home.locator('[data-group="speed"]').click()
             home.locator('[data-key="unloadDashboard"]').check()
@@ -111,7 +151,7 @@ def run():
             with home.expect_event("close", timeout=10000):
                 home.locator("article .launch").first.click(no_wait_after=True)
             with ctx.expect_page() as restored:
-                windows[0].close()
+                windows[0].evaluate("setTimeout(()=>bar.send('close',current),100)")
             home = restored.value
             home.wait_for_selector("article")
             assert not home.evaluate("Object.keys(live).length")

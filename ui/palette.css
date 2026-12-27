@@ -19,3 +19,7 @@ body[data-palette=glacier]{--base:#101923;--panel:#203348}
 body[data-palette=titanium]{--base:#19191b;--panel:#303032}
 body[data-icons=thin] svg{stroke-width:1.35}
 body[data-icons=bold] svg{stroke-width:2.5}
+#suggestions{position:fixed;z-index:90;box-sizing:border-box;background:#1a1b20;border:1px solid #ffffff20;border-radius:13px;padding:5px;color:#ececf2;box-shadow:0 12px 32px #0005;text-align:left;font:14px system-ui}
+#suggestions [role=option]{height:36px;border-radius:8px;display:flex;align-items:center;padding:0 12px;gap:14px;cursor:pointer;overflow:hidden;white-space:nowrap}
+#suggestions small{margin-left:auto;color:#a6abb8;flex:none}
+#suggestions [role=option]:hover,#suggestions [aria-selected=true]{background:#ffffff12}

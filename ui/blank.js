@@ -88,3 +88,5 @@ arrange()
 document.querySelector('#widgets').onclick=()=>editor.showModal()
 document.querySelector('#done').onclick=()=>editor.close()
 editor.onclose=()=>localStorage.setItem('widgets',JSON.stringify(layout))
+
+suggestions(input,()=>engine,url=>location.assign(url))

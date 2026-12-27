@@ -91,6 +91,7 @@ function palette(){
   query.oninput=render;render();query.focus()
 }
 bar.panel((kind,data)=>{
+  sheet.classList.toggle('navigation-error',kind==='error')
   sheet.hidden=!kind
   content.replaceChildren()
   content.onkeydown=null

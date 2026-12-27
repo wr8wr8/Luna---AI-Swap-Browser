@@ -149,11 +149,11 @@ test('Two clients and a human profile are isolated; restore loads on demand',{ti
       await launch(p)
     }
   })
-  await home.waitForFunction(()=>state.profiles.slice(1,3).every(p=>p.last?.week===30),null,{timeout:12000})
+  await home.waitForFunction(()=>state.profiles.slice(1,3).every(p=>p.last?.week===30),null,{timeout:12000,polling:150})
   assert.equal(peak,1)
   assert.equal(calls,2)
   assert.deepEqual(await home.evaluate(()=>state.profiles.slice(1,3).map(p=>p.last.short)),[76,38])
-  await home.bringToFront()
+  await context.pages().filter(p=>p.url().endsWith("browser.html")).at(-1).evaluate(()=>bar.send("home"))
   await home.evaluate(()=>hub())
   const row=home.locator('#hub .orbit').nth(1)
   await row.locator('summary').click()
