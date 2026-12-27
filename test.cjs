@@ -157,3 +157,30 @@ test('Warn about executable names and directional overrides',()=>{
  assert(risky('file\u202edoc.pdf'))
  assert(!risky('report.pdf'))
 })
+test('Vault requires exact HTTPS origin, locks, persists and restores only authenticated copies',async()=>{
+ const {createVault}=require('./desktop/vault')
+ const dir=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'luna-test-'))
+ const one=createVault(dir+'/one'),two=createVault(dir+'/two')
+ const master='this is a test passphrase'
+ const site='https://a.test'
+ await one.unlock(master)
+ assert.throws(()=>one.add('http://a.test','u','s'))
+ one.add(site,'tester','testvalue123')
+ const id=one.describe().rows[0].id
+ const bytes=one.backup()
+ assert(!bytes.includes('testvalue123'))
+ assert(!JSON.stringify(one.describe()).includes('testvalue123'))
+ assert.throws(()=>one.lookup('https://b.test',id))
+ one.lock()
+ assert.throws(()=>one.lookup(site,id))
+ await assert.rejects(one.unlock(master+'wrong'))
+ await one.unlock(master)
+ assert.equal(one.lookup(site,id).secret,'testvalue123')
+ const damaged=Buffer.from(bytes);damaged[damaged.length-1]^=1
+ await assert.rejects(two.unlock(master,damaged))
+ await two.unlock(master,bytes)
+ assert.equal(two.lookup(site,id).login,'tester')
+ two.remove(id)
+ assert(!two.describe().rows.length)
+ one.lock();two.lock()
+})

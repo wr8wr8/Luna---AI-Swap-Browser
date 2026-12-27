@@ -1,3 +1,4 @@
+const {setupVault}=require('./secrets')
 const {dnsSettings,report,guardPreferences}=require('./shield')
 const {library,downloads,bookmarks,valid}=require('./library')
 const {bookmarkFile,pageTool,tasks,reveal}=require('./tools')
@@ -91,7 +92,7 @@ ipcMain.handle('luna',async(e,op,v)=>{
  }
  if(op==='clear'){
   if(windows.has(v)||busy.has(v))throw Error('Закройте профиль')
-  await profile(v).clearData();await profile(v).clearCache();for(const name of ['bookmarks','history','session','downloads','reports']){
+  await profile(v).clearData();await profile(v).clearCache();for(const name of ['bookmarks','history','session','downloads','reports','vault']){
     const f=path.join(root,ident(v)+'.'+name+'.json')
     for(const file of [f,f+'.tmp'])if(fs.existsSync(file))fs.unlinkSync(file)
   }
@@ -153,6 +154,7 @@ async function openProfile(p){
     }
     const previewEnabled=appearance.preview&&!n.privateMode&&!appearance.focus
     function showPanel(kind, payload) {
+      if(kind!=='vault')secrets.hide()
       panel=!!kind
       if(active)active.view.setVisible(!panel)
       companion?.view.setVisible(!panel)
@@ -165,6 +167,7 @@ async function openProfile(p){
       state = (live[id] = { open: true, protection:n.privateMode?"private":n.tracking?"on":"off" });
     const notify=msg=>{if(!w.isDestroyed())w.webContents.send('notice',msg)}
     const lib=library(root,p,n.privateMode)
+    const secrets=setupVault(path.join(root,id+'.vault.json'),w,()=>active,showPanel,notify,n.privateMode)
     const files=downloads(ses,lib,notify)
     const restore=n.privateMode||p.start!=='restore'?[]:lib.read('session').filter(x=>valid(x.url))
     let marks=bookmarks(lib.read('bookmarks'))
@@ -499,6 +502,7 @@ async function openProfile(p){
             label:(x.sleeping||x.getTitle()||'Новая вкладка').slice(0,80).replaceAll('&','&&'),
             type:'radio',checked:x===active,click:()=>select(x)
           }))).popup({window:w})
+        case "vault":return secrets.command(v)
         case "audit":{
           const flags=['canvas','audio','hardware','devices','clipboard','noRtc','screen','fontsLocal','tracking','cookies','signals','rtc','media','clean','secure','referrer','pings','fonts','popups','ads','local','sensors','hints','webgl','noScript','upgrade','requireProxy','autoCookies']
           return showPanel('audit',{flags:flags.filter(key=>n[key]),stats:n.stats,proxy:!!p.proxy,privateMode:!!n.privateMode,weekly:p.report?report(lib,n):[]})
@@ -541,7 +545,7 @@ async function openProfile(p){
             ]},
             {label:'Восстановить вкладку',enabled:!!closed.length,click:()=>tab(closed.pop())},
             entry('Найти на странице','find'),entry('Закладки','marks'),
-            entry('История','history'),entry('Загрузки','downloads'),entry('Диспетчер задач','tasks'),
+            entry('Пароли · Luna Vault','vault'),entry('История','history'),entry('Загрузки','downloads'),entry('Диспетчер задач','tasks'),
             {label:'Страница',submenu:[entry('Режим чтения','reader'),entry('Видео поверх окон','pip'),entry('Снимок видимой области','visible'),entry('Снимок всей страницы','full')]},
             {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты GPT','usage'),
             {type:'separator'},entry('Все профили','home'),entry('Настройки','settings')
@@ -650,6 +654,7 @@ async function openProfile(p){
       }
     }
     function route(req){
+      if(req.route==="vault")return action("vault")
       if(req.route==="tab")return action("select",req.tab)
       if(req.route==="usage")return tab(usageURL)
       if(req.route==="site"&&web(req.site))return tab(req.site)
@@ -721,6 +726,7 @@ async function openProfile(p){
       if(selected)select(selected)
       else update()
     }else tab(['new','restore'].includes(p.start)?null:p.start==='search'?p.startUrl:gpt)
+    if(p.route==='vault')action('vault')
     if (p.poll && !closing&&!n.privateMode) {
       readerView = new WebContentsView({
         webPreferences: {

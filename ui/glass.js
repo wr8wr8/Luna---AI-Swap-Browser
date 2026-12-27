@@ -56,7 +56,7 @@ bar.thumbnail((id,src)=>{
   thumb.src=src
   thumb.hidden=false
 })
-const commands=[['Приватный поиск','privateSearch'],['Отчёт о защите','audit'],['Управление cookies','cookies'],
+const commands=[['Пароли · Luna Vault','vault'],['Приватный поиск','privateSearch'],['Отчёт о защите','audit'],['Управление cookies','cookies'],
   ['История','history'],['Загрузки','downloads'],['Задачи','tasks'],['Режим чтения','reader'],
   ['Снимок страницы','full'],['Снимок видимой области','visible'],['Видео поверх окон','pip'],
   ['Новая вкладка','new'],['Найти на странице','find'],['Открыть ChatGPT','gpt'],

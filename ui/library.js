@@ -1,4 +1,4 @@
-const titles={cookies:'Cookies',audit:'Защита профиля',marks:'Закладки',history:'История',downloads:'Загрузки',tasks:'Диспетчер задач',reader:'Режим чтения'}
+const titles={vault:'Luna Vault',cookies:'Cookies',audit:'Защита профиля',marks:'Закладки',history:'История',downloads:'Загрузки',tasks:'Диспетчер задач',reader:'Режим чтения'}
 let refreshTimer
 function el(tag,text){
   const node=document.createElement(tag)
@@ -9,6 +9,7 @@ function libraryPanel(kind,data){
   clearTimeout(refreshTimer)
   sheet.classList.toggle('library',Object.hasOwn(titles,kind))
   if(!Object.hasOwn(titles,kind))return false
+  if(kind==='vault'){vaultPanel(data);return true}
   const head=el('div')
   head.className='actions'
   head.append(el('h2',titles[kind]),button('Закрыть',()=>bar.send('dismiss')))

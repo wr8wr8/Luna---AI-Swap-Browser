@@ -254,7 +254,7 @@ function edit(old) {
   if (old)
     $(".danger").onclick = async () => {
       if (live[p.id]?.open) throw Error("Сначала закройте окно профиля");
-      if (confirm("Удалить профиль и очистить данные сайтов?")) {
+      if (confirm("Удалить профиль, пароли Luna Vault, историю, закладки и данные сайтов?")) {
         await window.luna?.clear(p.id);
         save({ ...state, profiles: state.profiles.filter((x) => x !== old) });
       }

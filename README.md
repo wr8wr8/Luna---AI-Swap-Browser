@@ -1,4 +1,4 @@
-## Luna 0.7.0 Shield • Embedded browser beta
+## Luna 0.8.0 Vault • Embedded browser beta
 
 **Windows x64 · Intel Mac · Apple Silicon · Portable**
 
@@ -19,7 +19,7 @@ Open each profile in a Luna window with its own address bar, tabs, bookmarks and
 
 - Experimental, not notarized. macOS Gatekeeper, Keychain and Windows may still prompt. Do not disable OS security.
 - Нет подписанного Apple Developer ID и нотариализации. Система может запросить подтверждение или заблокировать загрузку. Пароли в этой версии не сохраняются. Используйте тестовые аккаунты.
-- Partial Manifest V3 support. No Chrome Web Store installation, password manager or guaranteed anonymity. GPT reading depends on the signed-in page. Interface language is Russian.
+- Partial Manifest V3 support. Vault stores manually added passwords only. No Chrome Web Store installation or guaranteed anonymity. GPT reading depends on the signed-in page. Interface language is Russian.
 - [Classic Chromium builds](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.1)
 
 ![Luna embedded tabs](docs/Luna04.png)

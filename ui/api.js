@@ -59,7 +59,7 @@ function quick(){
 function tools(p){
  const s=live[p.id]||{}
  modal(esc(p.name),'<small>'+(s.open?'Вкладок · '+(s.tabs?.length??0)+'　Спят · '+(s.asleep??0):'Профиль закрыт')+'</small><div class="tools"></div><small>Прокси · '+esc(p.proxy||'Системная сеть')+'</small>')
- for(const [label,ico,fn] of [['Прокси и приватность','network',()=>{dialog.close();edit(p);$('#network').open=true;$('#proxy').focus()}],['Настройки Luna','settings',()=>{dialog.close();openSettings()}],['Страница GPT','chart-pie',()=>launch(p,'usage')]]){
+ for(const [label,ico,fn] of [['Пароли · Luna Vault','key-round',()=>launch(p,'vault')],['Прокси и приватность','network',()=>{dialog.close();edit(p);$('#network').open=true;$('#proxy').focus()}],['Настройки Luna','settings',()=>{dialog.close();openSettings()}],['Страница GPT','chart-pie',()=>launch(p,'usage')]]){
  const b=document.createElement('button');b.innerHTML=icon(ico)+label;b.onclick=fn;$('.tools').append(b)
  }icons()
 }
