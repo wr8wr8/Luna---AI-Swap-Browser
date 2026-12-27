@@ -6,7 +6,7 @@ window.luna={
  el.onchange=()=>{const f=el.files[0];if(f.size>33554432)return reject(Error('Максимум 32 МБ'));api('zip',f).then(resolve,reject)};el.click()
  })
 }
-let writes=Promise.resolve()
+let writes=Promise.resolve(true)
 function persist(next){
  const copy=structuredClone(next)
  writes=writes.then(()=>api('save',copy)).catch(()=>toast('Не удалось сохранить изменения'))

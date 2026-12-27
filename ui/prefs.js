@@ -4,7 +4,9 @@ const groups=[
 ]
 function openSettings(){
  let selected=state.profiles[0]?.id
- pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna 0.6.0 · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
+ pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
+ const version=pref.querySelector('.version')
+ api('version').then(value=>{version.lastChild.textContent='Luna '+value+' · Portable'})
  const scroll=pref.querySelector('.scroll')
  const row=(ico,name,desc,control)=>'<div class="opt">'+icon(ico)+'<div class="txt"><b>'+name+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</div>'+control+'</div>'
  const block=(name,...rows)=>'<h4>'+name+'</h4><div class="block">'+rows.join('')+'</div>'
@@ -57,7 +59,7 @@ function openSettings(){
  row('shield','Строгий режим','Значения по умолчанию для новых профилей. Для существующих откройте «Прокси и приватность». Запросы уведомлений и геолокации отклоняются.',toggle('privacy')))+profiles(go('privacy','lock-keyhole','Конфиденциальность и безопасность','Очистка истории, разрешения сайтов и cookies.'))
  break
  case 'speed':
- scroll.innerHTML=block('Фоновые вкладки',row('gauge','Экономия памяти','Если свободно меньше 12% ОЗУ, выгружать неактивные вкладки через 2 минуты. Не действует при выборе «Никогда».',toggle('adaptive')),row('moon','Выгружать из памяти','Вкладки с формами, звуком или видео остаются активными.',choices('sleep',{0:'Никогда',5:'Через 5 мин',15:'Через 15 мин',30:'Через 30 мин',60:'Через 1 час',120:'Через 2 часа'},30)),row('pin','Исключения','Домены через запятую','<input id="except" placeholder="site.ru, mail.ru" value="'+esc((state.except||[]).join(', '))+'">'))+profiles(go('performance','gauge','Производительность Chromium'))
+ scroll.innerHTML=block('Фоновые вкладки',row('panels-top-left','Выгружать панель профилей','При запуске профиля освобождает память панели. Вернуть её можно через «Все профили». При активной проверке GPT или сеансе MCP панель остаётся в памяти.',toggle('unloadDashboard')),row('gauge','Экономия памяти','Если свободно меньше 12% ОЗУ, выгружать неактивные вкладки через 2 минуты. Не действует при выборе «Никогда».',toggle('adaptive')),row('moon','Выгружать из памяти','Вкладки с формами, звуком или видео остаются активными.',choices('sleep',{0:'Никогда',5:'Через 5 мин',15:'Через 15 мин',30:'Через 30 мин',60:'Через 1 час',120:'Через 2 часа'},30)),row('pin','Исключения','Домены через запятую','<input id="except" placeholder="site.ru, mail.ru" value="'+esc((state.except||[]).join(', '))+'">'))+profiles(go('performance','gauge','Производительность Chromium'))
  break
  case 'pass':
  scroll.innerHTML=block('Защита данных',
@@ -111,4 +113,5 @@ function openSettings(){
  page('general');pref.showModal()
 }
 $('#settings').onclick=openSettings
-window.native.settings(a=>{if(!dialog.open&&!pref.open)(a==='quick'?quick:openSettings)()})
+function showRequestedPanel(a){if(!dialog.open&&!pref.open)(a==='quick'?quick:openSettings)()}
+window.native.settings(showRequestedPanel)

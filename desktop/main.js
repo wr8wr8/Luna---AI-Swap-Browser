@@ -69,7 +69,24 @@ async function settings(){
 }
 let encrypting=false
 if(!app.requestSingleInstanceLock())app.quit()
-app.on('second-instance',()=>home?.focus())
+let quitting=false, dashboardReady=false, nextPanel=null, savedBounds
+app.on('before-quit',()=>{quitting=true})
+app.on('second-instance',()=>{if(home||windows.size)showHome()})
+function showHome(panel){
+ if(quitting||access.locked)return
+ if(!home)createHome()
+ if(home.isMinimized())home.restore()
+ home.show()
+ home.focus()
+ if(panel){
+   if(dashboardReady)home.webContents.send('settings',panel)
+   else nextPanel=panel
+ }
+}
+function canUnload(){
+ return !quitting&&!access.locked&&!encrypting&&dashboardReady&&windows.size>0&&!busy.size&&
+   !agents.size&&[...windows.values()].every(row=>!row.needsHome&&!row.w.isDestroyed())
+}
 app.whenReady().then(async()=>{
  if(protection.enabled())await access.lock()
  access.install()
@@ -82,7 +99,11 @@ app.whenReady().then(async()=>{
  const dns=dnsSettings(prefs?.dns)
  if(dns)app.configureHostResolver(dns)
  Menu.setApplicationMenu(mac?Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'windowMenu'}]):null)
- home=shell({width:1280,height:890,minWidth:650,minHeight:550,title:'Luna'})
+ createHome()
+})
+function createHome(){
+ dashboardReady=false
+ const instance=home=shell({width:1280,height:890,...savedBounds,minWidth:650,minHeight:550,title:'Luna'})
  home.loadFile(ui('index.html')).then(async()=>{
  if(process.env.LUNA_SMOKE!=='1')return
  try{
@@ -103,11 +124,33 @@ app.whenReady().then(async()=>{
   app.quit()
  }catch(e){fs.writeFileSync(path.join(root,'smoke-error'),String(e));app.exit(1)}
 })
- home.on('closed',()=>app.quit())
-})
+ instance.on('closed',()=>{if(home===instance)app.quit()})
+}
 ipcMain.handle('luna',async(e,op,v)=>{
- if(e.sender!==home.webContents||e.senderFrame!==home.webContents.mainFrame)throw Error('Forbidden')
+ if(!home||e.sender!==home.webContents||e.senderFrame!==home.webContents.mainFrame)throw Error('Forbidden')
  if(access.locked){if(op==='status')return live;throw Error('Luna заблокирована')}
+ if(op==='ready'){
+   dashboardReady=true
+   const initialPanel=nextPanel
+   nextPanel=null
+   return initialPanel
+ }
+ if(op==='version')return require('./package.json').version
+ if(op==='unload'){
+   const instance=home
+   setImmediate(()=>{
+     if(instance!==home||!canUnload())return
+     const target=windows.get(v)?.w
+     if(!target||target.isDestroyed())return
+     if(target.isMinimized())target.restore()
+     target.show();target.focus()
+     savedBounds=instance.getNormalBounds()
+     home=null
+     dashboardReady=false
+     instance.destroy()
+   })
+   return true
+ }
  if(op==='lock'){access.lock();return true}
  if(op==='protected')return protection.enabled()
  if(op==='protect'){
@@ -772,10 +815,9 @@ async function openProfile(p){
         case "searchPage":if(v)active.findInPage(v);else active.stopFindInPage("clearSelection");break
         case "settings":
         case "quick":
-          home.show();home.focus();home.webContents.send("settings",a);break
+          showHome(a);break
         case "home":
-          home.show();
-          home.focus();
+          showHome();
           break;
         case "privateSearch":
           return openProfile({...p,id:require('node:crypto').randomUUID(),name:'Приватный поиск',ext:[],poll:false,remember:false,start:'new',route:'home',net:{...p.net,privateMode:true}})
@@ -871,7 +913,7 @@ async function openProfile(p){
        }catch{}
      }
     },60000)
-    windows.set(id,{w,route});
+    windows.set(id,{w,route,needsHome:!!(p.agent||p.poll)});
     send(id);
     w.on("resize", size);
     w.on("leave-full-screen",()=>{zen=false;size();update()})
@@ -899,6 +941,10 @@ async function openProfile(p){
       if(reader&&!reader.isDestroyed())reader.close();
       if(p.agent){p.agent.server?.stop();agents.delete(id)}
       windows.delete(id);
+      if(!windows.size&&!home&&!quitting){
+        if(access.locked)access.lock().then(()=>showHome())
+        else showHome()
+      }
       delete live[id];
       send(id);
     });
@@ -910,7 +956,7 @@ async function openProfile(p){
       if(closing){a.server.stop();return}
       agents.set(id,a)
       w.webContents.send('notice','Профиль агента · '+a.name)
-      home.show();home.focus()
+      showHome()
     }
     for (const e of p.ext)
       if (

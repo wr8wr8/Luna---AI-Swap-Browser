@@ -108,6 +108,10 @@ async function launch(p, route='home',tab=null,site=null) {
  
  try{await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,adsList:state.adsList,denyList:state.denyList,report:state.report,hotkeys:state.hotkeys,remember:!!state.remember,adaptive:!!state.adaptive,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})}catch(err){toast(err.message);return}
  dialog.close()
+ if(state.unloadDashboard&&route==='home'&&!p.poll){
+   const saved=writes
+   if(await saved&&writes===saved&&!dialog.open&&!$('#prefs').open)await api('unload',p.id)
+ }
 }
 function limits(p){
  modal("Лимиты GPT",'<div id="detail">'+details(p)+'</div><small>Источник — chatgpt.com/codex/settings/usage. Лимиты других режимов чата могут отличаться. Проверка открывает фоновую вкладку каждые пять минут, пока профиль запущен. Для изменения режима перезапустите профиль.</small><button class="wide primary" id="usage">Открыть страницу GPT</button><button class="wide" id="check">'+(p.poll?'Обновить сейчас':'Включить проверку')+'</button>')
@@ -408,6 +412,9 @@ async function refresh(){
  render()
  window.native.status(applyStatus)
  await refresh()
+ if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}))
+ const requestedPanel=await api('ready')
+ if(requestedPanel)showRequestedPanel(requestedPanel)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();redraw()}})
  window.addEventListener('focus',refresh)
  setInterval(()=>{if(!document.hidden&&(state.profiles.some(p=>p.last)||$('#detail')))redraw()},15000)

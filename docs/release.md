@@ -1,8 +1,8 @@
-## Luna 1.0 beta 3
+## Luna 1.0 beta 4
 
-Profile status now updates on events. GPT Hub shares a clock and only calculates daily history when expanded. Automatic usage checks queue one reader at a time, so busy profiles may refresh later than five minutes. Tested MCP discovery with Codex CLI and handshakes with Claude Code, without model turns.
+Optional profile picker unloading in Settings → Tabs and memory. Reopen through All profiles or Settings. The picker returns after the last profile closes. Active GPT monitoring or MCP windows keep it in memory. The setting is off by default. Windows and macOS memory measurements for beta 3 are linked below.
 
-Панель получает изменения профилей по событиям. У GPT Hub один таймер, история рассчитывается при раскрытии. Проверки лимитов идут по очереди, поэтому при большой нагрузке обновление может занять больше пяти минут. Проверены подключения Codex CLI и Claude Code без отправки задач моделям.
+В разделе «Вкладки и память» можно включить «Выгружать панель профилей». Вернуть панель можно через «Все профили» или шестерёнку. Она откроется и при закрытии последнего окна профиля. При работе MCP или проверке GPT панель остаётся в памяти. По умолчанию опция выключена.
 
 | Choose | Package | Capabilities |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Profile status now updates on events. GPT Hub shares a clock and only calculates
 
 Choose mac-arm64 for Apple Silicon, mac-x64 for Intel Mac or windows-x64 for Windows. Unpack to a writable directory and keep the companion executable beside the full app. Close Luna before backing up Data. Back up before enabling master protection. No automatic migration to older versions. The full desktop exceeds 100 MB RAM.
 
-[Agent setup](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.3/docs/MCP.md) · [Measurements](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.3/docs/performance.ru.md)
+[Agent setup](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.4/docs/MCP.md) · [Measurements](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.4/docs/performance.ru.md)
 
 **Русский**
 
