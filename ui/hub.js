@@ -1,10 +1,11 @@
 function hub(){
   modal('GPT Hub','<div id="hub"></div><small>Показания chatgpt.com/codex/settings/usage. Для обновлений откройте нужный профиль и включите проверку. Периодичность — 5 минут.</small>')
-  const host=$('#hub')
+  const host=$('#hub'),ticks=[]
   for(const profile of state.profiles){
     const row=document.createElement('div')
     row.className='orbit'
     const avatar=new Image()
+    avatar.loading='lazy'
     avatar.src=profile.photo||'p'+profile.avatar+'.png'
     const label=document.createElement('b')
     label.textContent=profile.name
@@ -28,11 +29,24 @@ function hub(){
     const period=document.createElement('select')
     period.add(new Option('7 дней','7'));period.add(new Option('30 дней','30'))
     const log=document.createElement('div')
+    let lastKey,logKey,times=[]
     function draw(){
       const q=profile.last
-      meters.innerHTML=bars(q)
-      stamp.textContent=q?(Date.now()-q.time>600000?'Устарело · ':'Обновлено · ')+new Date(q.time).toLocaleString('ru'):'Нет показаний'
-      for(const [index,t] of [...meters.querySelectorAll('time')].entries())t.textContent=counter(q?.[index?'weekReset':'shortReset'])
+      const key=meterKey(q)
+      if(key!==lastKey){
+        lastKey=key
+        meters.innerHTML=bars(q)
+        times=[...meters.querySelectorAll('time')]
+        stamp.textContent=q?(Date.now()-q.time>600000?'Устарело · ':'Обновлено · ')+new Date(q.time).toLocaleString('ru'):'Нет показаний'
+      }
+      times.forEach((t,index)=>{
+        const value=counter(q?.[index?'weekReset':'shortReset'])
+        if(t.textContent!==value)t.textContent=value
+      })
+      if(!stats.open)return
+      const nextLog=[period.value,profile.samples?.at(-1)?.time,Math.floor(Date.now()/60000)].join('/')
+      if(nextLog===logKey)return
+      logKey=nextLog
       log.replaceChildren()
       const samples=dailyLimit(profile,+period.value)
       for(const [date,s] of samples){
@@ -44,6 +58,7 @@ function hub(){
     }
     toggle('Хранить замеры до 31 дня','archive')
     toggle('Уведомлять при переходе от нуля к доступному лимиту','notifyReset')
+    stats.ontoggle=draw
     period.onchange=draw
     stats.append('Последний замер за день',period,log)
     const open=document.createElement('button')
@@ -62,8 +77,12 @@ function hub(){
         row.append(chat)
       }
     })
-    const timer=setInterval(()=>{if(!row.isConnected||!dialog.open)clearInterval(timer);else draw()},1000)
-    dialog.addEventListener('close',()=>clearInterval(timer),{once:true})
+    ticks.push(draw)
   }
+  const timer=setInterval(()=>{
+    if(!host.isConnected||!dialog.open)return clearInterval(timer)
+    if(!document.hidden)for(const draw of ticks)draw()
+  },1000)
+  dialog.addEventListener('close',()=>clearInterval(timer),{once:true})
 }
 $('#hubButton').onclick=hub

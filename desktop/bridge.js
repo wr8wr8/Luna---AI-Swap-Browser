@@ -1,6 +1,6 @@
 const {contextBridge,ipcRenderer:ipc}=require('electron')
 if(location.protocol==='file:'&&location.pathname.endsWith('/index.html')){
- contextBridge.exposeInMainWorld('native',{call:(path,data)=>ipc.invoke('luna',path,data),settings:f=>ipc.on("settings",(_,action)=>f(action))})
+ contextBridge.exposeInMainWorld('native',{call:(path,data)=>ipc.invoke('luna',path,data),status:f=>{ipc.on('profile-status',(_,id,value)=>f(id,value))},settings:f=>ipc.on("settings",(_,action)=>f(action))})
 }else if(location.protocol==='file:'&&location.pathname.endsWith('/browser.html')){
  contextBridge.exposeInMainWorld('bar',{
    panel:f=>ipc.on('panel',(_,kind,data)=>f(kind,data)),

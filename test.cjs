@@ -262,3 +262,19 @@ test('empty start pages release their renderer only while idle and still in back
  inactive=false
  assert.equal(await pending,false)
 })
+test('GPT queue shares a pending check and advances after failure',async()=>{
+ const schedule=require('./desktop/usage-queue').usageQueue()
+ const events=[]
+ let release
+ const a=schedule('a',()=>new Promise(resolve=>{events.push('a');release=resolve}))
+ assert.equal(a,schedule('a',()=>events.push('duplicate')))
+ const b=schedule('b',async()=>{events.push('b');throw Error('offline')})
+ const c=schedule('c',async()=>events.push('c'))
+ await Promise.resolve()
+ assert.deepEqual(events,['a'])
+ release()
+ await assert.rejects(b,/offline/)
+ await c
+ await schedule('a',()=>events.push('again'))
+ assert.deepEqual(events,['a','b','c','again'])
+})

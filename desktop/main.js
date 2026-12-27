@@ -34,7 +34,17 @@ function core(op,value){return new Promise((resolve,reject)=>{
  c.on('close',()=>{try{const result=JSON.parse(output);if(result?.error)throw Error(result.error);resolve(result)}catch(e){reject(e)}})
  c.stdin.end(op==='zip'?Buffer.from(value):JSON.stringify(value??null))
 })}
-function send(){}
+const enqueueUsage=require('./usage-queue').usageQueue()
+const pending=new Set()
+function send(id){
+ if(pending.has(id))return
+ pending.add(id)
+ setTimeout(()=>{
+   pending.delete(id)
+   if(!home||home.isDestroyed()||access.locked)return
+   home.webContents.send('profile-status',id,live[id]||null)
+ },100).unref()
+}
 function shell(opts){
  const w=new BrowserWindow({backgroundColor:'#14142a',autoHideMenuBar:true,...opts,webPreferences:{preload,sandbox:true,contextIsolation:true}})
  w.webContents.on('will-navigate',e=>e.preventDefault())
@@ -286,6 +296,7 @@ async function openProfile(p){
       clearTimeout(snapshotTimer)
       if(!n.privateMode&&p.start==='restore')snapshotTimer=setTimeout(snapshot,800)
       state.tabs=tabs.map(t=>({id:t.id,title:t.getTitle()||'Новая вкладка',asleep:!!(t.sleeping||t.blank)}))
+      if(!p.agent&&!n.privateMode)send(id)
       state.asleep=state.tabs.filter(t=>t.asleep).length
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
@@ -789,7 +800,12 @@ async function openProfile(p){
         }
       }
     }
-    async function poll() {
+    function poll(){
+      if(closing||!p.poll||n.privateMode||access.locked)return
+      return enqueueUsage(w,readUsage).catch(()=>{})
+    }
+    async function readUsage() {
+      if(access.locked)return
       if(reader||closing||!p.poll||n.privateMode)return
       readerView = new WebContentsView({webPreferences:{
         session:ses,webgl:!n.webgl,...guardPreferences(n),sandbox:true,backgroundThrottling:false
@@ -797,6 +813,9 @@ async function openProfile(p){
       reader=readerView.webContents
       if(n.rtc||n.noRtc||p.proxy)reader.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
       reader.setWindowOpenHandler(()=>({action:'deny'}))
+      const deadline=setTimeout(()=>{
+        if(reader&&!reader.isDestroyed())reader.close({waitForBeforeUnload:false})
+      },30000)
       try {
         await reader.loadURL(usageURL);
         for (let i = 0; i < 15 && !closing; i++) {
@@ -809,18 +828,19 @@ async function openProfile(p){
           if (q) {
             state.quota = { ...q, time: Date.now() };
             state.message = "";
-            send();
+            send(id);
             return;
           }
         }
       } catch {} finally {
+        clearTimeout(deadline)
         if(reader&&!reader.isDestroyed())reader.close({waitForBeforeUnload:false})
         reader=null;readerView=null
       }
       if (!closing) {
         state.message = "Проверьте вход и формат страницы.";
         delete state.quota;
-        send();
+        send(id);
       }
     }
     function route(req){
@@ -852,7 +872,7 @@ async function openProfile(p){
      }
     },60000)
     windows.set(id,{w,route});
-    send();
+    send(id);
     w.on("resize", size);
     w.on("leave-full-screen",()=>{zen=false;size();update()})
     w.webContents.on("before-input-event", keys);
@@ -876,11 +896,11 @@ async function openProfile(p){
       if(n.privateMode){ses.clearData().catch(()=>{});ses.closeAllConnections().catch(()=>{})}
       ipcMain.off("action", listener);
       for (const t of tabs) t.close();
-      reader?.close();
+      if(reader&&!reader.isDestroyed())reader.close();
       if(p.agent){p.agent.server?.stop();agents.delete(id)}
       windows.delete(id);
       delete live[id];
-      send();
+      send(id);
     });
     await w.loadFile(ui('browser.html'));
     if(p.agent){

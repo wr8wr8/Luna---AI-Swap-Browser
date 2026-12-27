@@ -85,3 +85,7 @@ LUNA_CODEX_TEST=1 node --test tests/profiles.cjs
 ```
 
 With codex-cli 0.172.0-alpha.2 this reported 17 tools for the editor and 15 for the viewer. The integration test then exercises the tools through local JSON-RPC clients against fixture pages. It checks cross-profile access, pause, disconnect, restoration of 50 tabs and preservation of an unsent search draft. It does not run Claude or test a live website account.
+
+### Claude Code
+
+With the Claude Code CLI available, set CLAUDE_CLI to the absolute path to the executable or the cli.js entry point. With this variable set, the same profiles.cjs test runs Claude Code's MCP connection check with both configurations produced by Luna. The test passes credentials by pipe to a temporary home. No credentials are placed in command arguments. To test static mode, run `python3 tests/claude_inventory.py /absolute/path/to/luna-mcp`. Tested with Claude Code 2.1.50 on Linux. Connection checks do not test model-driven actions or Claude Desktop.

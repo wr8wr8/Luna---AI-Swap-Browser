@@ -1,4 +1,7 @@
 const agentSessions=new Map()
+function claudeServer(id,config){
+  return {['luna_'+id.slice(0,8)]:{type:'stdio',command:config.command,env:{LUNA_SESSION:config.session}}}
+}
 function agentMenu(){
   modal('Агенты MCP','<div id="agentList"></div><small>Новый временный профиль с отдельными cookies и вкладками. Укажите разрешённые HTTPS-сайты через запятую. Не открывайте личные данные в окне агента. Закрытие окна отзывает доступ.</small><input id="agentLabel" maxlength="30" placeholder="Имя агента"><input id="origins" placeholder="https://example.com"><label><input id="interactive" type="checkbox"> Разрешить клики и ввод текста</label><small>Клики могут отправлять формы. Страницы и снимки экрана доступны агенту.</small><button class="wide primary" id="startAgent">Открыть профиль агента</button>')
   const host=$('#agentList')
@@ -26,7 +29,7 @@ function agentMenu(){
       if(config){
         const copy=async value=>{await navigator.clipboard.writeText(value);info.textContent='Скопировано. Конфигурация содержит секрет текущего сеанса.'}
         action('TOML · MCP',()=>copy('[mcp_servers.luna_'+row.id.slice(0,8)+']\ncommand = '+JSON.stringify(config.command)+'\nenv = { LUNA_SESSION = '+JSON.stringify(config.session)+' }'))
-        action('Claude · JSON',()=>copy(JSON.stringify({mcpServers:{['luna_'+row.id.slice(0,8)]:{type:'stdio',command:config.command,env:{LUNA_SESSION:config.session}}}},null,2)))
+        action('Claude · JSON',()=>copy(JSON.stringify({mcpServers:claudeServer(row.id,config)},null,2)))
       }
       host.append(section)
     }

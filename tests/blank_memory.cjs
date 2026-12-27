@@ -39,6 +39,20 @@ async function run(){
     await wait(900)
     const home=context.pages().find(t=>t.url().endsWith('index.html'))
     await home.waitForSelector('article')
+    if(process.argv.includes('--dashboard')){
+      console.log("home",memory(electron.pid))
+      console.log(await home.evaluate(async()=>{
+        state.profiles=Array.from({length:150},(_,i)=>({...state.profiles[0],name:'Test '+i,id:crypto.randomUUID(),last:i%2?null:{short:51,week:87,time:Date.now(),shortReset:Date.now()+720000}}))
+        render()
+        await new Promise(r=>setTimeout(r,1200))
+        const start=performance.now()
+        for(let i=0;i<10;i++)redraw()
+        return {ms:performance.now()-start,count:document.querySelectorAll('article').length}
+      }))
+      console.log("150",memory(electron.pid))
+      await home.close()
+      return
+    }
     await home.evaluate(()=>{state.start='new';return launch({...state.profiles[0],device:3})})
     const win=context.pages().find(t=>t.url().endsWith('browser.html'))
     async function measure(){

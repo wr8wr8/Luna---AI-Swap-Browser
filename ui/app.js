@@ -71,7 +71,7 @@ function render() {
      el.innerHTML =
       '<button class="tool" title="Пароли и настройки">'+icon('sliders-horizontal')+'</button><button class="icon" title="Изменить профиль">' +
       icon("ellipsis") +
-      '</button><img alt="" class="avatar ' +
+      '</button><img loading="lazy" decoding="async" alt="" class="avatar ' +
       (p.photo ? "photo" : "") +
       '" src="' +
       (p.photo || "p" + p.avatar + ".png") +
@@ -95,6 +95,7 @@ function render() {
     el.querySelector(".tool").onclick=()=>tools(p);el.querySelector(".icon").onclick = () => edit(p);
     el.querySelector(".quota").onclick = () => limits(p);
     el.querySelector(".launch").onclick = () => launch(p);
+    el.meterKey=meterKey(q);
     $("section").append(el);
   }
   if (!$("section").children.length)
@@ -353,34 +354,61 @@ $('#order').onclick=()=>save({...state,sorted:!state.sorted})
 $('#search').onclick=$('#jumpBtn').onclick=quick
 document.addEventListener('keydown',e=>{if(!$('#prefs').open&&(e.ctrlKey||e.metaKey)&&e.code==='KeyK'&&!dialog.open){e.preventDefault();quick()}})
 $('#add').onclick=()=>edit()
-function redraw(){
- for(const el of document.querySelectorAll('article')){
- const p=state.profiles.find(p=>p.id===el.dataset.profile)
- if(p)el.querySelectorAll('.meter').forEach((m,i)=>{const t=document.createElement('div');t.innerHTML=bars(p.last);m.replaceWith(t.children[i])})
- }
- if($('#detail')){const p=state.profiles.find(p=>p.id===$('#detail').dataset.id);if(p)$('#detail').innerHTML=details(p)}
+function meterKey(q){
+ return q?[q.time,q.short,q.week,resetLabel(q.shortReset),resetLabel(q.weekReset),Date.now()-q.time>600000].join('|'):''
 }
-async function refresh(){
- const s=await api('status')
- const summary=o=>Object.entries(o).map(([k,v])=>k+v.protection).join()
- let changed=false,update=summary(s)!==summary(live)
- live=s
- for(const p of state.profiles){
- const status=s[p.id]
+function redraw(){
+ const profiles=new Map(state.profiles.map(p=>[p.id,p]))
+ let resort=false
+ for(const el of document.querySelectorAll('article')){
+   const p=profiles.get(el.dataset.profile)
+   if(!p)continue
+   const q=p.last,key=meterKey(q)
+   if(key===el.meterKey)continue
+   el.meterKey=key
+   const stamp=el.querySelector('.stamp')
+   if(q)stamp.textContent=(Date.now()-q.time>600000?'Устарело · ':'GPT · ')+new Date(q.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
+   const button=el.querySelector('.quota')
+   button.innerHTML=bars(q)
+   button.append(stamp)
+   resort=state.sorted
+ }
+ if(resort){
+   const section=$('section')
+   const rows=[...section.children].sort((a,b)=>remaining(profiles.get(b.dataset.profile))-remaining(profiles.get(a.dataset.profile)))
+   rows.forEach((row,i)=>{if(row!==section.children[i])section.insertBefore(row,section.children[i])})
+ }
+ if($('#detail')){const p=profiles.get($('#detail').dataset.id);if(p)$('#detail').innerHTML=details(p)}
+}
+function applyStatus(id,status){
+ const p=state.profiles.find(p=>p.id===id)
+ if(!p)return
+ const prev=live[id]
+ if(status)live[id]=status
+ else delete live[id]
+ let changed=false
  if(p.poll&&status?.quota&&status.quota.time!==p.last?.time){
    const reset=recordLimit(p,status.quota)
    if(reset.length&&p.notifyReset)api('limitNotice',{id:p.id,windows:reset})
    changed=true
  }
  if(status?.message&&p.last){delete p.last;changed=true}
- }
  if(changed)persist(state)
- if(changed||update)render()
+ if(changed||prev?.protection!==status?.protection||prev?.open!==status?.open)render()
  if($('#detail'))redraw()
 }
+async function refresh(){
+ const snapshot=await api('status')
+ for(const id of new Set([...Object.keys(live),...Object.keys(snapshot)]))applyStatus(id,snapshot[id])
+}
 ;(async()=>{
- state=await api('state')||initial
- save()
+ const saved=await api('state')
+ state=saved||initial
+ if(!saved)persist(state)
+ render()
+ window.native.status(applyStatus)
  await refresh()
- setInterval(()=>{if(!document.hidden||state.profiles.some(p=>p.poll))refresh()},4800);setInterval(redraw,15000);setInterval(()=>{if(!dialog.open&&state.profiles.some(p=>p.last))render()},60000)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();redraw()}})
+ window.addEventListener('focus',refresh)
+ setInterval(()=>{if(!document.hidden&&(state.profiles.some(p=>p.last)||$('#detail')))redraw()},15000)
 })()

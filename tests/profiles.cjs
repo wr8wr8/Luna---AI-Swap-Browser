@@ -67,6 +67,20 @@ test('Two clients and a human profile are isolated; restore loads on demand',{ti
       cli.stdin.end(JSON.stringify([first,second]))
     })
   }
+  if(process.env.CLAUDE_CLI){
+    const config=await home.evaluate(rows=>({
+      mcpServers:Object.assign({},...rows.map(row=>claudeServer(row.id,row)))
+    }),[first,second])
+    assert.equal(Object.keys(config.mcpServers).length,2)
+    await new Promise((resolve,reject)=>{
+      const cli=spawn('python3',[path.join(__dirname,'claude_inventory.py')],{
+        stdio:['pipe','inherit','inherit'],timeout:30000
+      })
+      cli.on('error',reject)
+      cli.on('exit',code=>code===0?resolve():reject(Error('Claude handshake failed')))
+      cli.stdin.end(JSON.stringify(config))
+    })
+  }
   const a=client(first),b=client(second)
   teardown.after(()=>{a.stop();b.stop()})
   await Promise.all([a.request('initialize'),b.request('initialize')])
@@ -112,5 +126,35 @@ test('Two clients and a human profile are isolated; restore loads on demand',{ti
   await restored.waitForSelector('form input')
   assert.equal(await restored.locator('form input').inputValue(),'')
   assert(blanks().includes(draft))
+  // Delay fixtures so a concurrent second reader would be observable.
+  let pending=0,peak=0,calls=0
+  await context.route('https://chatgpt.com/codex/settings/usage',async route=>{
+    const value=++calls===1?76:38
+    peak=Math.max(peak,++pending)
+    await delay(500)
+    await route.fulfill({contentType:'text/html',body:
+      '<p>5-hour usage limit</p><p>'+value+'% left</p><p>Resets in 1h</p><p>Weekly usage limit</p><p>30% left</p><p>Resets in 2d</p>'})
+    pending--
+  })
+  await home.evaluate(async()=>{
+    state.start='new'
+    for(const p of state.profiles.slice(1,3)){
+      p.poll=true;p.archive=true;p.device=3
+      await launch(p)
+    }
+  })
+  await home.waitForFunction(()=>state.profiles.slice(1,3).every(p=>p.last?.week===30),null,{timeout:12000})
+  assert.equal(peak,1)
+  assert.equal(calls,2)
+  assert.deepEqual(await home.evaluate(()=>state.profiles.slice(1,3).map(p=>p.last.short)),[76,38])
+  await home.bringToFront()
+  await home.evaluate(()=>hub())
+  const row=home.locator('#hub .orbit').nth(1)
+  await row.locator('summary').click()
+  await row.getByText('5 ч 76%',{exact:false}).first().waitFor({timeout:3000})
+  const clock=row.locator('time').first()
+  const before=await clock.textContent()
+  await home.waitForFunction(value=>document.querySelectorAll("#hub .orbit")[1].querySelector("time").textContent!==value,before,{timeout:5000})
+  assert.notEqual(await clock.textContent(),before)
   await home.close()
 })
