@@ -6,8 +6,8 @@
 <link rel="stylesheet" href="blank.css">
 <link rel="stylesheet" href="palette.css">
 <main>
-  <time></time>
-  <div id="date"></div>
+  <section><time></time>
+  <div id="date"></div></section>
   <form>
     <i data-lucide="search"></i>
     <input aria-label="Поиск или адрес сайта" autocomplete="off">
@@ -15,13 +15,14 @@
   </form>
   <nav>
     <a href="https://chatgpt.com/"><i data-lucide="message-circle"></i>ChatGPT</a>
-    <a href="https://chatgpt.com/codex/settings/usage"><i data-lucide="terminal"></i>Codex</a>
+    <a href="https://chatgpt.com/codex/settings/usage"><i data-lucide="terminal"></i>Лимиты GPT</a>
     <a href="https://github.com/"><i data-lucide="code-2"></i>GitHub</a>
   </nav>
 </main>
 <footer><span><svg viewBox="0 0 42 42"><path fill="currentColor" d="M27 1A20 20 0 1 0 41 25 17 17 0 0 1 27 1"/></svg>Luna</span>
-<button id="theme" title="Сменить фон"><i data-lucide="image"></i></button></footer>
+<div><button id="widgets" title="Виджеты"><i data-lucide="sliders-horizontal"></i></button><button id="theme"  title="Сменить фон"><i data-lucide="image"></i></button></div></footer>
+<dialog><strong>Виджеты<button id="done">Готово</button></strong><div id="rows"></div><small>Перетащите строки для сортировки</small></dialog>
 <script src="lucide.min.js"></script>
 <script src="engines.js"></script>
-<script src="blank.js"></script>
+<script src="material.js"></script><script src="blank.js"></script>
 </html>

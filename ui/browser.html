@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
 <title>Luna</title>
 <link rel="stylesheet" href="browser.css">
 <link rel="stylesheet" href="palette.css">
@@ -31,5 +31,9 @@
   <i data-lucide="moon"></i><i data-lucide="globe"></i><i data-lucide="pin"></i><i data-lucide="volume-x"></i><span></span><button title="Закрыть вкладку"><i data-lucide="x"></i></button>
 </div></template>
 <script src="lucide.min.js"></script>
+<div id="edge"></div>
+<aside id="panel" hidden><section></section></aside>
+<script src="material.js"></script>
+<script src="glass.js"></script>
 <script src="browser.js"></script>
 </html>

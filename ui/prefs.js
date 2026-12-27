@@ -4,7 +4,7 @@ const groups=[
 ]
 function openSettings(){
  let selected=state.profiles[0]?.id
- pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna 0.4.2 · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
+ pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna 0.5 · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
  const scroll=pref.querySelector('.scroll')
  const row=(ico,name,desc,control)=>'<div class="opt">'+icon(ico)+'<div class="txt"><b>'+name+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</div>'+control+'</div>'
  const block=(name,...rows)=>'<h4>'+name+'</h4><div class="block">'+rows.join('')+'</div>'
@@ -20,19 +20,32 @@ function openSettings(){
  const search=()=>row('search','Поисковая система','Адресная строка и быстрый поиск Luna',choices('engine',Object.fromEntries(Object.keys(providers).map(n=>[n,n])),'DuckDuckGo'))
  switch(which){
  case 'general':
- scroll.innerHTML=block('Запуск и поиск',row('panels-top-left','При открытии профиля','',choices('start',{chat:'ChatGPT',new:'Новая вкладка',search:'Поисковик'},'chat')),search(),row('arrow-down-wide-narrow','Сначала больше лимита','Сортировать профили по остатку Codex',toggle('sorted')))+profiles(go('search','text-cursor-input','Поиск в адресной строке'),go('settings','settings-2','Все настройки Chromium'))
+ scroll.innerHTML=block('Запуск и поиск',row('panels-top-left','При открытии профиля','',choices('start',{chat:'ChatGPT',new:'Новая вкладка',search:'Поисковик'},'chat')),search(),row('arrow-down-wide-narrow','Сначала больше лимита','Сортировать профили по остатку GPT',toggle('sorted')))+profiles(go('search','text-cursor-input','Поиск в адресной строке'),go('settings','settings-2','Все настройки Chromium'))
  break
  case 'search':
  scroll.innerHTML=block('Поиск Luna',search(),row('keyboard','Быстрый переход','Введите запрос и выберите профиль.','<kbd>Ctrl / ⌘ K</kbd>'))+profiles(go('search','globe','Поиск в адресной строке','Откройте «Изменить» в Chromium и выберите поисковик для этого профиля.'))
  break
  case 'theme':
  scroll.innerHTML=block('Окно браузера',
-   row('palette','Палитра','Панель вкладок и однотонный фон',choices('palette',{graphite:'Графит',ink:'Уголь',ocean:'Океан',plum:'Слива'},'graphite')),
-   row('pipette','Цвет акцента','Активная вкладка, адрес и значки',choices('tint',{violet:'Сирень',mint:'Мята',blue:'Голубой',peach:'Персик',rose:'Роза'},'violet')),
+   row('palette','Палитра','Панель вкладок и однотонный фон',choices('palette',{graphite:'Графит',ink:'Уголь',ocean:'Океан',plum:'Слива',eclipse:'Eclipse · OLED',nebula:'Nebula',aurora:'Aurora',sakura:'Sakura',saturn:'Saturn',glacier:'Glacier',titanium:'Titanium'},'graphite')),
+   row('pipette','Цвет акцента','Активная вкладка, адрес и значки',choices('tint',{violet:'Сирень',mint:'Мята',blue:'Голубой',peach:'Персик',rose:'Роза',auto:'Из обоев'},'violet')),
+   row('panel-left','Вкладки','',choices('tabs',{top:'Сверху',left:'Слева',auto:'С автосворачиванием'},'top')),
+   row('columns-2','Плотность','',choices('density',{compact:'Компактная',standard:'Обычная',large:'Свободная'},'standard')),
+   row('shapes','Значки','',choices('icons',{line:'Контур',bold:'Жирные',thin:'Тонкие'},'line')),
+   row('panel-top','Скрывать панели','Наведите на верхний край, чтобы показать',toggle('hideBar')),
+   row('image','Миниатюры вкладок','Снимки хранятся в памяти до закрытия. Отключены в приватном режиме и при скрытии заголовков.',toggle('preview')),
+   row('volume-2','Звуки вкладок','Тихий щелчок при переключении',toggle('sounds')),
    row('eye-off','Скрывать фоновые заголовки','Заменять названия неактивных вкладок номерами на панели',toggle('focusMode'))
  )+block('Новая вкладка',
+   row('moon','Пейзаж','Для обоев с озером',choices('sky',{still:'Статичный',day:'Время суток',stars:'Звёзды',aurora:'Сияние'},'still')),
    row('clock','Часы и дата','',choices('clock',{'24':'24 часа','12':'12 часов',off:'Скрыть'},'24')),
-   row('link','Быстрые ссылки','',choices('links',{all:'Все',ai:'ChatGPT и Codex',none:'Скрыть'},'all'))
+   row('link','Быстрые ссылки','',choices('links',{all:'Все',ai:'Чат и лимиты GPT',none:'Скрыть'},'all'))
+ )+block('Стекло и форма',
+   row('square','Скругление','',choices('radius',{6:'6 px',12:'12 px',18:'18 px',24:'24 px'},18)),
+   row('droplets','Размытие','',choices('blur',{0:'Нет',10:'10 px',20:'20 px',32:'32 px'},20)),
+   row('layers','Непрозрачность','',choices('opacity',{40:'40%',65:'65%',85:'85%',100:'100%'},65)),
+   tool('exportTheme','download','Экспорт темы','JSON без личных данных и фотографий'),
+   tool('importTheme','upload','Импорт темы','Заменит оформление браузера')
  )+block('Окно профилей',tool('theme','image','Обои и цвет акцента','Выберите изображение, яркость и оттенок.'))
  break
  case 'privacy':
@@ -62,6 +75,7 @@ function openSettings(){
  b.onclick=async()=>{try{pref.close();edit(state.profiles.find(p=>p.id===selected));$('#network').open=true;$('#proxy').focus()}catch(e){pref.querySelector('.foot span').textContent=e.message}}
  }
  for(const b of scroll.querySelectorAll('[data-tool]'))b.onclick=()=>{pref.close();$('#'+b.dataset.tool).click()}
+ if(which==='theme')designFiles(scroll,()=>page('theme'))
  }
  for(const b of pref.querySelectorAll('[data-group]'))b.onclick=()=>page(b.dataset.group)
  $('#leave').onclick=$('#done').onclick=()=>pref.close()

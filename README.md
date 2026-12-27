@@ -1,6 +1,6 @@
-## Luna 0.4 • Embedded browser beta
+## Luna 0.5 Glass • Embedded browser beta
 
-**Windows x64 · Apple Silicon · Portable**
+**Windows x64 · Intel Mac · Apple Silicon · Portable**
 
 Open each profile in a Luna window with its own address bar, tabs, bookmarks and search. Rust manages local settings and ZIP imports. Electron embeds Chromium without a separate Chromium browser window. No installer or automatic updater.
 
@@ -19,7 +19,7 @@ Open each profile in a Luna window with its own address bar, tabs, bookmarks and
 
 - Experimental, not notarized. macOS Gatekeeper, Keychain and Windows may still prompt. Do not disable OS security.
 - Нет подписанного Apple Developer ID и нотариализации. Система может запросить подтверждение или заблокировать загрузку. Пароли в этой версии не сохраняются. Используйте тестовые аккаунты.
-- Partial Manifest V3 support. No Chrome Web Store installation, password manager or guaranteed anonymity. Codex reading depends on the signed-in page. Interface language is Russian.
+- Partial Manifest V3 support. No Chrome Web Store installation, password manager or guaranteed anonymity. GPT reading depends on the signed-in page. Interface language is Russian.
 - [Classic Chromium builds](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.1)
 
 ![Luna embedded tabs](docs/Luna04.png)

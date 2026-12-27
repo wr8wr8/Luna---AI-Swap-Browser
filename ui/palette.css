@@ -10,3 +10,12 @@ body.plain{background:var(--base,#19191f)}
 main form:focus-within{border-color:var(--accent)}
 main nav a svg,footer span svg{color:var(--accent)}
 [hidden]{display:none!important}
+body[data-palette=eclipse]{--base:#000;--panel:#08090b}
+body[data-palette=nebula]{--base:#100c20;--panel:#241b39}
+body[data-palette=aurora]{--base:#091a1c;--panel:#153032}
+body[data-palette=sakura]{--base:#21151e;--panel:#3d2635}
+body[data-palette=saturn]{--base:#1c1917;--panel:#352920}
+body[data-palette=glacier]{--base:#101923;--panel:#203348}
+body[data-palette=titanium]{--base:#19191b;--panel:#303032}
+body[data-icons=thin] svg{stroke-width:1.35}
+body[data-icons=bold] svg{stroke-width:2.5}

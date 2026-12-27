@@ -80,8 +80,8 @@ function render() {
       '</h3><div class="os">' +
       icon(["laptop", "monitor", "smartphone", "globe"][p.device]) +
       devices[p.device] +
-      '</div><button class="quota" title="Остаток лимитов Codex">' +
-      bars(q)+'<div class="stamp">'+(q?(Date.now()-q.time>600000?'Устарело · ':'Codex · ')+new Date(q.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):p.poll?'Проверить Codex':'Подключить Codex')+'</div>'+
+      '</div><button class="quota" title="Остаток лимитов GPT">' +
+      bars(q)+'<div class="stamp">'+(q?(Date.now()-q.time>600000?'Устарело · ':'GPT · ')+new Date(q.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):p.poll?'Проверить GPT':'Подключить GPT')+'</div>'+
       '</button><button class="launch">' +
       (status.open ? "Перейти" : "Открыть") +
       icon("arrow-up-right") +
@@ -105,11 +105,11 @@ function render() {
 }
 async function launch(p, route='home',tab=null,site=null) {
  
- await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,appearance:{palette:state.palette,accent:state.tint,clock:state.clock,links:state.links,focus:state.focusMode},photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
+ await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
  dialog.close()
 }
 function limits(p){
- modal("Лимиты Codex",'<div id="detail">'+details(p)+'</div><small>Остаток и время сброса с chatgpt.com. Проверка открывает фоновую вкладку каждые пять минут, пока профиль запущен. Для изменения режима перезапустите профиль.</small><button class="wide primary" id="usage">Открыть страницу Codex</button><button class="wide" id="check">'+(p.poll?'Обновить сейчас':'Включить проверку')+'</button>')
+ modal("Лимиты GPT",'<div id="detail">'+details(p)+'</div><small>Источник — chatgpt.com/codex/settings/usage. Лимиты других режимов чата могут отличаться. Проверка открывает фоновую вкладку каждые пять минут, пока профиль запущен. Для изменения режима перезапустите профиль.</small><button class="wide primary" id="usage">Открыть страницу GPT</button><button class="wide" id="check">'+(p.poll?'Обновить сейчас':'Включить проверку')+'</button>')
  $('#detail').dataset.id=p.id
  $('#usage').onclick=()=>launch(p,'usage')
  $('#check').onclick=()=>{
@@ -170,7 +170,10 @@ function edit(old) {
             "</option>",
         )
         .join("") +
-      '</select><small>Пресет задаёт размер окна. Размер не меняет систему или IP.</small><details id="network" '+(p.proxy?'open':'')+'><summary>Сеть и приватность'+(p.proxy?' · Прокси':'')+'</summary><small>Прокси для этого профиля · HTTP, HTTPS, SOCKS5</small><input id="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://host:1080" value="'+esc(p.proxy||'')+'"><small>Пустое поле — системная сеть. Временный сеанс отключает ZIP-расширения. Настройки и скачанные файлы остаются. Без логина и пароля. Изменения вступят в силу после перезапуска профиля.</small>'+[['privateMode','Не сохранять сеанс после закрытия'],['tracking','Блокировать известные трекеры'],['cookies','Ограничить сторонние cookies'],['signals','Отправлять DNT и GPC'],['rtc','Ограничить WebRTC'],['media','Блокировать камеру и микрофон'],
+      '</select><select id="profileTint" aria-label="Цвет профиля">'+['Общий цвет','Сирень','Мята','Голубой','Персик','Роза'].map((name,i)=>{
+        const value=['','violet','mint','blue','peach','rose'][i]
+        return '<option value="'+value+'" '+(value===p.tint?'selected':'')+'>'+name+'</option>'
+      }).join('')+'</select><small>Пресет задаёт размер окна. Размер не меняет систему или IP.</small><details id="network" '+(p.proxy?'open':'')+'><summary>Сеть и приватность'+(p.proxy?' · Прокси':'')+'</summary><small>Прокси для этого профиля · HTTP, HTTPS, SOCKS5</small><input id="proxy" autocomplete="off" spellcheck="false" placeholder="socks5://host:1080" value="'+esc(p.proxy||'')+'"><small>Пустое поле — системная сеть. Временный сеанс отключает ZIP-расширения. Настройки и скачанные файлы остаются. Без логина и пароля. Изменения вступят в силу после перезапуска профиля.</small>'+[['privateMode','Не сохранять сеанс после закрытия'],['tracking','Блокировать известные трекеры'],['cookies','Ограничить сторонние cookies'],['signals','Отправлять DNT и GPC'],['rtc','Ограничить WebRTC'],['media','Блокировать камеру и микрофон'],
         ['clean','Удалять UTM и рекламные метки при переходах'],
         ['secure','Только HTTPS и WSS · блокировать HTTP и WS'],
         ['referrer','Скрывать Referer между разными источниками'],
@@ -180,7 +183,7 @@ function edit(old) {
         (key==='privateMode'?'<h4>Сеанс и разрешения</h4>':key==='clean'?'<h4>Дополнительные фильтры</h4>':'')+
         '<label><input type="checkbox" role="switch" data-net="'+key+'" '+((p.net?.[key]??(['tracking','cookies','signals','rtc','media'].includes(key)&&state.privacy))?'checked':'')+'>'+title+'</label>').join('')+'<small>Дополнительные фильтры могут нарушить вход, оплату и отображение сайтов. При проблемах отключите их и перезапустите профиль.</small></details><label><input id="poll" type="checkbox" ' +
       (p.poll ? "checked" : "") +
-      ">Проверять лимиты Codex</label><b>Расширения</b>" +
+      ">Проверять лимиты GPT</label><b>Расширения</b>" +
       state.extensions
         .map(
           (e) =>
@@ -228,7 +231,8 @@ function edit(old) {
     try {p.proxy=await api('proxy',$('#proxy').value.trim())} catch(err){$('#network').open=true;$('#error').textContent=err.message;$('#proxy').focus();return}
     p.net=Object.fromEntries([...document.querySelectorAll('[data-net]')].map(x=>[x.dataset.net,x.checked]))
     p.name = $("form>input").value.trim();
-    p.device = $("select").selectedIndex;
+    p.device = $("form>select").selectedIndex;
+    p.tint = $('#profileTint').value
     p.poll = $("#poll").checked;
     if (!p.poll) delete p.last;
     p.ext = [...document.querySelectorAll(".ext:checked")].map((e) => e.value);
@@ -330,8 +334,11 @@ $("#theme").onclick = () => {
       drawTheme(s);
     }, 1920);
   $("#reset").onclick = () =>
-    save({ ...state, accent: null, hue: null, light: null, wall: null });
-  $(".primary").onclick = () => save(s);
+    save({ ...state, ambient:null, accent: null, hue: null, light: null, wall: null });
+  $(".primary").onclick = async () => {
+    s.ambient=await sampleWall(s.wall||'dusk.webp')
+    save(s)
+  };
 };
 dialog.onclose = () => drawTheme(state);
 

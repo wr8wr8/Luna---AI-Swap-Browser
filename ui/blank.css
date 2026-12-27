@@ -21,3 +21,25 @@ a:hover,button:hover,#theme:hover{background:#302849b0}
 footer{position:absolute;bottom:20px;left:24px;right:24px;justify-content:space-between;font-size:17px}
 @media(max-width:450px){a{padding:9px;gap:5px}input{font-size:13px}}
 @media(max-height:440px){footer{display:none}main{padding:0}}
+main,footer{z-index:1}
+main form,main a,#theme,dialog{background:color-mix(in srgb,var(--panel,#15142a) var(--opacity),transparent);border-radius:var(--radius);backdrop-filter:blur(var(--blur)) saturate(135%);box-shadow:inset 0 1px #ffffff18,0 6px 26px #0002}
+body::before,body::after{content:'';position:fixed;inset:0;pointer-events:none}
+body.plain::before,body.plain::after{display:none}
+body[data-sky=day]::before{background:linear-gradient(to bottom,#ffbd884d,#87a9f766);opacity:var(--light)}
+body[data-sky=aurora]::before{background:radial-gradient(ellipse at 40% -50%,#59f7bd88,transparent 58%),linear-gradient(112deg,transparent 25%,#60dbff36 36%,transparent 60%);animation:drift 18s ease-in-out infinite alternate}
+body[data-sky=stars]::after{background:radial-gradient(1.3px 1.3px at 30% 20%,white,transparent) 0 0/103px 129px,radial-gradient(1px 1px at 17% 49%,white,transparent) 0 0/77px 61px;mask-image:linear-gradient(black,transparent 77%);animation:sky 36s linear infinite alternate}
+@keyframes sky{to{background-position:78px 12px,21px 8px;opacity:.5}}
+@keyframes drift{to{transform:scale(1.45) translateX(10%);filter:hue-rotate(70deg)}}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}}
+footer div{display:flex;gap:8px}
+dialog{background:#121220f5;color:white;border:1px solid #ffffff24;padding:20px;min-width:260px}
+dialog::backdrop{background:#07071070}
+dialog strong,dialog label{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+dialog label{cursor:grab;height:38px;gap:16px;border-bottom:1px solid #fff2}
+dialog button{width:auto;padding:6px 12px;border-radius:10px}
+dialog input{flex:none;accent-color:var(--accent)}
+dialog label span{flex:1;justify-content:flex-start}
+main{display:flex;flex-direction:column;gap:22px}
+#date{margin:5px 0 0}main nav{margin:0}
+main time{letter-spacing:-.04em}
+@media(max-height:440px){footer{display:flex;bottom:3px}main{gap:9px}main time{font-size:44px}}

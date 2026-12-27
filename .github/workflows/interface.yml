@@ -1,9 +1,7 @@
-name: Luna portable 0.4.2
+name: Portable beta
 on:
   push:
-    branches: [features-0.4.2]
-    paths-ignore: [".github/workflows/intel.yml", "docs/**", "README*.md"]
-  workflow_dispatch:
+    tags: ['v0.*-beta.*','v1.*-beta.*']
 permissions:
   contents: read
 jobs:
@@ -39,9 +37,9 @@ jobs:
           cd dist/Luna-darwin-${{ matrix.arch }}
           codesign --force --deep --sign - --timestamp=none Luna.app
           codesign --verify --deep --strict Luna.app
-          ditto -c -k --keepParent Luna.app ../../Luna-0.4.2-Portable-mac-${{ matrix.arch }}.zip
+          ditto -c -k --keepParent Luna.app ../../Luna-${{ github.ref_name }}-Portable-mac-${{ matrix.arch }}.zip
           cd ../..
-          ditto -x -k Luna-0.4.2-Portable-mac-${{ matrix.arch }}.zip check
+          ditto -x -k Luna-${{ github.ref_name }}-Portable-mac-${{ matrix.arch }}.zip check
           cd check
           codesign --verify --deep --strict Luna.app
           if [[ "${{ matrix.arch }}" == arm64 ]]; then
@@ -61,7 +59,7 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          7z a -tzip -mx=3 Luna-0.4.2-Portable-windows-x64.zip ./dist/Luna-win32-x64
+          7z a -tzip -mx=3 Luna-${{ github.ref_name }}-Portable-windows-x64.zip ./dist/Luna-win32-x64
           $env:LUNA_SMOKE="1"
           $p=Start-Process ./dist/Luna-win32-x64/Luna.exe -PassThru
           if (!$p.WaitForExit(60000)) { throw "Timeout" }
@@ -70,7 +68,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}-${{ matrix.arch }}
-          path: 'Luna-0.4.2-Portable-*.zip'
+          path: 'Luna-${{ github.ref_name }}-Portable-*.zip'
           compression-level: 0
   publish:
     needs: package
@@ -78,6 +76,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
         with:
           merge-multiple: true
@@ -86,4 +85,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum *.zip > SHA256SUMS.txt
-          gh release upload v0.4.2-beta.1 *.zip SHA256SUMS.txt
+          test "$(ls Luna-*.zip | wc -l)" -eq 3
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false --title "Luna $GITHUB_REF_NAME" --notes-file docs/release.md Luna-*.zip SHA256SUMS.txt

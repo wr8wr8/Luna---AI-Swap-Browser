@@ -16,7 +16,7 @@ const link=(icon,label,href)=>{
  b.onclick=()=>chrome.tabs.create({url:href})
  return b
 }
-for(const [ico,name,url] of [['message-circle','ChatGPT','https://chatgpt.com/'],['chart-no-axes-column','Codex','https://chatgpt.com/codex/settings/usage'],['star','Закладки','chrome://bookmarks/'],['history','История','chrome://history/']])$('#links').append(link(ico,name,url))
+for(const [ico,name,url] of [['message-circle','ChatGPT','https://chatgpt.com/'],['chart-no-axes-column','GPT','https://chatgpt.com/codex/settings/usage'],['star','Закладки','chrome://bookmarks/'],['history','История','chrome://history/']])$('#links').append(link(ico,name,url))
 const panel=$('#prefs')
 panel.className='compact'
 panel.innerHTML='<h2>Настройки профиля<button title="Закрыть"><i data-lucide="x"></i></button></h2><p>Разделы Chromium для текущего профиля</p><div class="tools"></div>'

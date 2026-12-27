@@ -81,3 +81,20 @@ test('Keep same-origin referrers',()=>{
 test('Selected domain is searched rather than opened',()=>{
   assert.equal(require('./ui/engines').searchLink('Brave','a.org',true),'https://search.brave.com/search?q=a.org')
 })
+
+test('Window geometry never covers active controls',()=>{
+  const {layout}=require('./desktop/layout')
+  assert.deepEqual(layout({},1180,800),{x:0,y:88,width:1180,height:712})
+  assert.equal(layout({tabs:'left'},390,720).x,0)
+  assert.equal(layout({tabs:'auto'},1180,800,false).x,52)
+  assert.equal(layout({tabs:'auto'},1180,800,true).x,216)
+  assert.equal(layout({hideBar:true},1180,800,false,false).y,5)
+  assert.equal(layout({density:'compact'},1180,800).y,80)
+})
+test('Exported themes include only known appearance values',()=>{
+  const design=vm.runInNewContext(fs.readFileSync('ui/design.js','utf8')+';designOf')
+  const theme=design({palette:'aurora',radius:'1500',profiles:['secret'],wall:'photo'})
+  assert.equal(theme.palette,'aurora')
+  assert.equal(theme.radius,'18')
+  assert(!('profiles' in theme || 'wall' in theme))
+})

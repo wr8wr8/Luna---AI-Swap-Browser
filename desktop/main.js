@@ -80,7 +80,7 @@ ipcMain.handle('luna',async(e,op,v)=>{
  throw Error('Unsupported request')
 })
 function web(u){try{return ['http:','https:'].includes(new URL(u).protocol)}catch{return false}}
-const toolbarHeight = 88
+const {layout}=require('./layout')
 async function openProfile(p){
  const id=ident(p.id),old=windows.get(id)
  if(old){old.w.focus();old.route(p);return}
@@ -109,6 +109,18 @@ async function openProfile(p){
       title: "Luna · " + p.name,
     });
     const appearance = p.appearance || {}
+    let expanded=false, revealed=false, zen=false, panel=false
+    const frame=()=>layout(appearance,...w.getContentSize(),expanded,revealed,zen)
+    let previewing=false
+    const previewEnabled=appearance.preview&&!n.privateMode&&!appearance.focus
+    function showPanel(kind, payload) {
+      panel=!!kind
+      if(active)active.view.setVisible(!panel)
+      size()
+      if(panel)w.webContents.focus()
+      else active?.focus()
+      w.webContents.send('panel',kind,payload)
+    }
     const tabs = [],
       state = (live[id] = { open: true, protection:n.privateMode?"private":n.tracking?"on":"off" });
     const bookmarksFile=path.join(root,id+'.bookmarks.json')
@@ -133,7 +145,7 @@ async function openProfile(p){
       state.asleep=state.tabs.filter(t=>t.asleep).length
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
-        name: p.name, mac, appearance, engine:p.engine || 'DuckDuckGo',
+        name: p.name, mac, appearance, previewEnabled, zen, revealed, engine:p.engine || 'DuckDuckGo',
         avatar: p.photo || 'p'+(p.avatar || 0)+'.png',
         tracking: !!n.tracking,
         back: active?.navigationHistory.canGoBack(),
@@ -144,17 +156,26 @@ async function openProfile(p){
         tabs: tabs.map((t) => ({
           id: t.id, pinned:!!t.pinned, muted:t.isAudioMuted(),
           title: t.sleeping?"☾ "+t.sleeping:t.getTitle(),
-          url: web(t.getURL())?t.getURL():"",
+          url: t.failed || (web(t.getURL())?t.getURL():""),
         })),
       });
     }
     function size() {
       if (!active) return;
-      const [ww, hh] = w.getContentSize();
-      active.view.setBounds({ x: 0, y: toolbarHeight, width: ww, height: hh - toolbarHeight });
+      const bounds=frame()
+      active.view.setBounds(previewing?{...bounds,y:bounds.y+152,height:Math.max(1,bounds.height-152)}:bounds)
+      if(mac)w.setWindowButtonVisibility(bounds.y>5)
+      w.webContents.send('bounds',bounds)
     }
     function select(t) {
       if (!t) return;
+      if(panel)showPanel(null)
+      if(active && active!==t && previewEnabled && web(active.getURL())){
+        const old=active
+        old.capturePage().then(image=>{
+          if(!old.isDestroyed()&&!image.isEmpty())old.preview=image.resize({width:260}).toDataURL()
+        }).catch(()=>{})
+      }
       if (active) {active.lastSeen=Date.now();w.contentView.removeChildView(active.view)}
       active = t;
       if(t.sleeping){const url=t.sleeping;t.sleeping=null;load(t,url)}
@@ -229,7 +250,15 @@ async function openProfile(p){
       const t = view.webContents;
       t.view = view;
       if(n.rtc||p.proxy)t.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
-      t.on('did-fail-load',(_,code,msg,url,main)=>{if(main&&code!==-3&&active===t)w.webContents.send('notice',msg)})
+      t.on('did-fail-load',(_,code,msg,url,main)=>{
+        if(main && code!==-3 && active===t && web(url)){
+          t.failed=url
+          showPanel('error',{message:msg,host:new URL(url).hostname})
+        }
+      })
+      t.on('did-start-navigation',(_,url,inPage,main)=>{
+        if(main&&!inPage){delete t.failed;delete t.preview}
+      })
       t.on('context-menu',(_,d)=>{
        const menu=[]
        if(web(d.linkURL))menu.push({label:'Открыть в новой вкладке',click:()=>tab(d.linkURL)})
@@ -273,17 +302,25 @@ async function openProfile(p){
             scale: Math.min(
               1,
               w.getContentSize()[0] / 390,
-              (w.getContentSize()[1] - toolbarHeight) / 844,
+              frame().height / 844,
             ),
           }),
         );
       t.on("before-input-event", keys);
       select(t);
       if (url) load(t, url);
-      else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo',clock:appearance.clock||'24',links:appearance.links||'all',palette:appearance.palette||'graphite',accent:appearance.accent||'violet'}}).catch(()=>{});update(true)}
+      else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo',clock:appearance.clock||'24',links:appearance.links||'all',palette:appearance.palette||'graphite',accent:appearance.accent||'violet',sky:appearance.sky||'still',color:appearance.color||'',icons:appearance.icons||'line',radius:appearance.radius||'18',opacity:appearance.opacity||'65',blur:appearance.blur||'20'}}).catch(()=>{});update(true)}
     }
     function keys(e, k) {
-      if (k.type !== "keyDown" || !(k.control || k.meta)) return;
+      if (k.type==='keyDown'&&k.key==='Escape'){
+        if(panel){e.preventDefault();return showPanel(null)}
+        if(zen){e.preventDefault();return action('zen')}
+      }
+      if (k.type !== "keyDown"  || !(k.control || k.meta)) return;
+      if(k.shift&&['p','z'].includes(k.key.toLowerCase())){
+        e.preventDefault()
+        return action(k.key.toLowerCase()==='p'?'commands':'zen')
+      }
       if(!k.alt&&!k.shift&&/^[1-9]$/.test(k.key)){
         e.preventDefault()
         select(k.key==='9'?tabs.at(-1):tabs[Number(k.key)-1])
@@ -306,6 +343,30 @@ async function openProfile(p){
     function action(a, v) {
       const t = tabs.find((x) => x.id === v);
       switch (a) {
+        case "expanded": expanded=!!v;return size()
+        case "reveal":
+          if(zen&&v){zen=false;w.setFullScreen(false)}
+          revealed=!!v;size();return update()
+        case "zen":
+          zen=!zen;revealed=!zen
+          w.setFullScreen(zen);size();return update()
+        case "commands":return showPanel('commands')
+        case "dismiss":return showPanel(null)
+        case "retry":{
+          const url=active.failed
+          showPanel(null)
+          if(url)load(active,url)
+          return
+        }
+        case "preview":
+          if(previewEnabled&&t?.preview&&t!==active&&!panel){
+            previewing=true;size()
+            w.webContents.send('thumbnail',t.id,t.preview)
+          }
+          return
+        case "unpreview":
+          previewing=false;size()
+          return
         case "tabMenu": return tabMenu(t)
         case "move": {
           const from = tabs.findIndex(x=>x.id===v[0])
@@ -335,6 +396,7 @@ async function openProfile(p){
         case "menu": {
           const entry = (label,key)=>({label,click:()=>action(key)})
           return Menu.buildFromTemplate([
+            entry('Команды Luna','commands'),entry('Режим Zen','zen'),
             entry('Новая вкладка','new'),
             {label:'Текущая вкладка',click:()=>tabMenu(active)},
             {label:'Масштаб · '+Math.round(active.getZoomFactor()*100)+'%',submenu:[
@@ -344,7 +406,7 @@ async function openProfile(p){
             ]},
             {label:'Восстановить вкладку',enabled:!!closed.length,click:()=>tab(closed.pop())},
             entry('Найти на странице','find'),entry('Закладки','marks'),
-            {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты Codex','usage'),
+            {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты GPT','usage'),
             {type:'separator'},entry('Все профили','home'),entry('Настройки','settings')
           ]).popup({window:w})
         }
@@ -355,6 +417,8 @@ async function openProfile(p){
           select(t);
           break;
         case "address":
+          if(panel)showPanel(null)
+          revealed=true;zen=false;size()
           w.webContents.focus();
           update(true);
           break;
@@ -444,6 +508,7 @@ async function openProfile(p){
     windows.set(id,{w,route});
     send();
     w.on("resize", size);
+    w.on("leave-full-screen",()=>{zen=false;size();update()})
     w.webContents.on("before-input-event", keys);
     const listener = (e, a, v) => {
       if (e.sender === w.webContents) action(a, v);

@@ -22,10 +22,11 @@ field.onfocus = () => field.select()
 field.onkeydown = e => {
   if (e.key === 'Escape') {field.value = address; field.blur()}
 }
-strip.onwheel = e => {if (e.deltaY) strip.scrollLeft += e.deltaY}
+strip.onwheel = e => {if (!document.body.classList.contains("side") && e.deltaY) strip.scrollLeft += e.deltaY}
 
 function createTab(id) {
   const item = $('template').content.firstElementChild.cloneNode(true)
+  attachPreview(item,id)
   item.id = 'tab-' + id
   item.oncontextmenu = e => {
     e.preventDefault()
@@ -45,7 +46,8 @@ function createTab(id) {
   return item
 }
 
-bar.update(({name, appearance = {}, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+bar.update(({name, previewEnabled, appearance = {}, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+  applyGlass(appearance,previewEnabled,tabs,active,current)
   document.body.dataset.palette = appearance.palette || 'graphite'
   document.body.dataset.accent = appearance.accent || 'violet'
   document.body.classList.toggle('masked', !!appearance.focus)

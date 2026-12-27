@@ -79,7 +79,7 @@ async function check(){
  reading=false
  if(created)try{const cur=await chrome.tabs.get(created.id);if(!cur.active&&[page,'https://chatgpt.com/auth/login','https://chatgpt.com/'].includes(cur.url))await chrome.tabs.remove(created.id)}catch{}
  }
- await send({quota:null,message:'Нет данных. Проверьте вход или язык страницы Codex.'})
+ await send({quota:null,message:'Нет данных. Проверьте вход или язык страницы GPT.'})
 }
 chrome.alarms.onAlarm.addListener(a=>{if(a.name==='sleep')sleep();if(a.name==='limits')check();sync().catch(()=>{})})
 async function init(){
