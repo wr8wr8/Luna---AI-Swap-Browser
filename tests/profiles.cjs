@@ -56,6 +56,17 @@ test('Two clients and a human profile are isolated; restore loads on demand',{ti
   assert(seen.includes('/0'))
   const setup=edit=>home.evaluate(edit=>api('agentStart',{origins:'https://agent.test',label:edit?'Editor':'Viewer',edit}),edit)
   const first=await setup(true),second=await setup(false)
+  if(process.env.LUNA_CODEX_TEST==='1'){
+    // Keep the session tokens off command lines and out of test logs.
+    await new Promise((resolve,reject)=>{
+      const cli=spawn('python3',[path.join(__dirname,'codex_inventory.py')],{
+        stdio:['pipe','inherit','inherit'],timeout:20000
+      })
+      cli.on('error',reject)
+      cli.on('exit',code=>code===0?resolve():reject(Error('MCP inventory failed')))
+      cli.stdin.end(JSON.stringify([first,second]))
+    })
+  }
   const a=client(first),b=client(second)
   teardown.after(()=>{a.stop();b.stop()})
   await Promise.all([a.request('initialize'),b.request('initialize')])
