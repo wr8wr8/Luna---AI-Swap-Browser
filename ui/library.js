@@ -1,4 +1,4 @@
-const titles={marks:'Закладки',history:'История',downloads:'Загрузки',tasks:'Диспетчер задач',reader:'Режим чтения'}
+const titles={cookies:'Cookies',audit:'Защита профиля',marks:'Закладки',history:'История',downloads:'Загрузки',tasks:'Диспетчер задач',reader:'Режим чтения'}
 let refreshTimer
 function el(tag,text){
   const node=document.createElement(tag)
@@ -13,6 +13,41 @@ function libraryPanel(kind,data){
   head.className='actions'
   head.append(el('h2',titles[kind]),button('Закрыть',()=>bar.send('dismiss')))
   content.append(head)
+  if(kind==='audit'){
+    const labels={tracking:'Трекеры',cookies:'Сторонние cookies',signals:'DNT и GPC',rtc:'Ограничение WebRTC',media:'Камера и микрофон',clean:'Очистка URL',secure:'Только HTTPS',referrer:'Referer',pings:'Ping',fonts:'Внешние шрифты',popups:'Всплывающие окна',ads:'Реклама',local:'Локальная сеть',sensors:'Датчики',hints:'Client Hints',webgl:'WebGL',noScript:'Отключение скриптов',upgrade:'Переход на HTTPS',requireProxy:'Обязательный прокси',autoCookies:'Автоочистка cookies',canvas:'Canvas',audio:'Web Audio',hardware:'Данные устройства',devices:'Медиаустройства',clipboard:'Буфер обмена',noRtc:'Отключение WebRTC',screen:'Screen API',fontsLocal:'Локальные шрифты'}
+    content.append(el('p',(data.privateMode?'Временный':'Постоянный')+' сеанс · '+(data.proxy?'Прокси задан':'Системная сеть')))
+    const stats=el('div');stats.className='shieldStats'
+    for(const [key,label] of [['blocked','Блокировки'],['cleaned','Чистые ссылки'],['referrers','Скрыт Referer']]){
+      const cell=el('div')
+      cell.append(el('b',data.stats[key]),el('small',label));stats.append(cell)
+    }
+    content.append(stats,el('h3','Действующие настройки'),el('p',data.flags.map(k=>labels[k]).join(' · ')||'Нет дополнительных фильтров'))
+    content.append(el('h3','Разрешения'),el('p','Геолокация, уведомления и захват экрана запрещены. Камера и микрофон — '+(data.flags.includes('media')?'запрещены':'по запросу на HTTPS')+'. Настройки меняются в профиле.'))
+    if(data.weekly.length)content.append(el('h3','Последние 7 дней · UTC'))
+    for(const day of data.weekly)content.append(el('p',day.date+' · блокировок '+day.blocked+' · очищено ссылок '+day.cleaned+' · скрыто Referer '+day.referrers))
+    return true
+  }
+  if(kind==='cookies'){
+    const query=el('input'),list=el('div')
+    query.placeholder='Поиск по домену или имени'
+    content.append(query,list)
+    function filter(){
+      list.replaceChildren()
+      const rows=data.filter(x=>(x.domain+' '+x.name).toLowerCase().includes(query.value.toLowerCase()))
+      for(const row of rows.slice(0,200)){
+        const line=el('div')
+        line.className='record'
+        const text=el('div')
+        text.append(el('b',row.domain),el('small',row.name+' · '+row.path+(row.secure?' · Secure':'')+(row.httpOnly?' · HttpOnly':'')))
+        line.append(text,button('Удалить',()=>bar.send('deleteCookie',row)))
+        list.append(line)
+      }
+      if(rows.length>200)list.append(el('small','Показаны первые 200. Уточните запрос.'))
+      if(!rows.length)list.append(el('p','Нет записей'))
+    }
+    query.oninput=filter;filter()
+    return true
+  }
   if(kind==='reader'){
     content.append(el('h2',data.title),el('article',data.text))
     return true

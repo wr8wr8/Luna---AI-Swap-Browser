@@ -105,7 +105,7 @@ function render() {
 }
 async function launch(p, route='home',tab=null,site=null) {
  
- await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,hotkeys:state.hotkeys,remember:!!state.remember,adaptive:!!state.adaptive,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})
+ try{await window.luna.open({...p,route,tab,site,engine:state.engine||'DuckDuckGo',start:state.start,startUrl:new URL(providers[state.engine]||providers.DuckDuckGo).origin+'/',basic:state.basic,adsList:state.adsList,denyList:state.denyList,report:state.report,hotkeys:state.hotkeys,remember:!!state.remember,adaptive:!!state.adaptive,appearance:appearanceOf(state,p),photo:undefined,sleep:state.sleep??30,except:state.except||[],privacy:state.privacy,ext:state.extensions.filter(e=>p.ext.includes(e.id))})}catch(err){toast(err.message);return}
  dialog.close()
 }
 function limits(p){
@@ -205,6 +205,7 @@ function edit(old) {
       "</button></form>" +
       (old ? '<button class="wide" id="clone">Копировать настройки профиля</button><button class="wide danger">Удалить профиль</button>' : ""),
   );
+  setupShield(p)
   function mark() {
     document
       .querySelectorAll(".pick,#photo")
@@ -229,6 +230,7 @@ function edit(old) {
   $("form").onsubmit = async (e) => {
     e.preventDefault();
     try {p.proxy=await api('proxy',$('#proxy').value.trim())} catch(err){$('#network').open=true;$('#error').textContent=err.message;$('#proxy').focus();return}
+    p.compat=$("#compat").value
     p.net=Object.fromEntries([...document.querySelectorAll('[data-net]')].map(x=>[x.dataset.net,x.checked]))
     p.name = $("form>input").value.trim();
     p.device = $("form>select").selectedIndex;

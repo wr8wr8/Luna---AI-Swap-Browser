@@ -1,4 +1,4 @@
-## Luna 0.6.0 Core • Embedded browser beta
+## Luna 0.7.0 Shield • Embedded browser beta
 
 **Windows x64 · Intel Mac · Apple Silicon · Portable**
 

@@ -124,3 +124,36 @@ test('Custom hotkeys keep defaults and reject collisions',()=>{
  assert.equal(keyMap({new:'Shift+B'})['Shift+B'],'new')
  assert.throws(()=>keyMap({new:'W'}))
 })
+const {filters,protectHeaders,report,dnsSettings}=require('./desktop/shield')
+test('Ads and user deny lists use domain boundaries and HTTPS upgrade never rewrites POST',()=>{
+ const check=filters({denyList:'bad.org',adsList:'ad.org'},{ads:true,upgrade:true,local:true})
+ assert(check({url:'https://foo.bad.org/'}).cancel)
+ assert.equal(check({url:'https://notbad.org/'}),null)
+ assert(check({url:'https://ad.org/',resourceType:'image'}).cancel)
+ assert.equal(check({url:'https://ad.org/',resourceType:'mainFrame'}),null)
+ assert(check({url:'https://192.168.3.4/'}).cancel)
+ const main={url:'http://example.org/a',resourceType:'mainFrame'}
+ assert.equal(check({...main,method:'GET'}).redirectURL,'https://example.org/a')
+ assert.equal(check({...main,method:'POST'}),null)
+})
+test('Keep existing site CSP and restrict only documents',()=>{
+ const headers={'content-security-policy':["default-src 'self'"]}
+ protectHeaders({noScript:true,hints:true},headers,'script')
+ assert.equal(headers['content-security-policy'].length,1)
+ protectHeaders({noScript:true,hints:true},headers,'mainFrame')
+ assert.equal(headers['content-security-policy'].length,2)
+ assert(headers['Permissions-Policy'][0].includes('clipboard-read=()'))
+ assert.equal(dnsSettings('system'),null)
+ assert.equal(dnsSettings('quad9').secureDnsMode,'secure')
+})
+test('Do not count reports twice',()=>{
+ const lib=library('',{id:'a'},true),n={stats:{blocked:2,cleaned:1,referrers:0}}
+ report(lib,n);report(lib,n);n.stats.blocked++
+ assert.equal(report(lib,n)[0].blocked,3)
+})
+test('Warn about executable names and directional overrides',()=>{
+ const {risky}=require('./desktop/library')
+ assert(risky('picture.jpg.ExE'))
+ assert(risky('file\u202edoc.pdf'))
+ assert(!risky('report.pdf'))
+})

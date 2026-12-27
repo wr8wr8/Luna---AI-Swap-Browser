@@ -1,3 +1,4 @@
+const {dnsSettings,report,guardPreferences}=require('./shield')
 const {library,downloads,bookmarks,valid}=require('./library')
 const {bookmarkFile,pageTool,tasks,reveal}=require('./tools')
 const {cleanLink} = require('./privacy')
@@ -46,7 +47,9 @@ try{
 }
 if(!app.requestSingleInstanceLock())app.quit()
 app.on('second-instance',()=>home?.focus())
-app.whenReady().then(()=>{
+app.whenReady().then(async()=>{
+ const dns=dnsSettings((await core('state').catch(()=>null))?.dns)
+ if(dns)app.configureHostResolver(dns)
  Menu.setApplicationMenu(mac?Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'windowMenu'}]):null)
  home=shell({width:1280,height:890,minWidth:650,minHeight:550,title:'Luna'})
  home.loadFile(ui('index.html')).then(async()=>{
@@ -75,9 +78,20 @@ ipcMain.handle('luna',async(e,op,v)=>{
  if(e.sender!==home.webContents||e.senderFrame!==home.webContents.mainFrame)throw Error('Forbidden')
  if(['save','state','zip','proxy'].includes(op))return core(op,v)
  if(op==='status')return live
+ if(op==='checkProxy'){
+   const proxy=await core('proxy',v)
+   if(!proxy)throw Error('Укажите прокси')
+   const temp=session.fromPartition('check-'+require('node:crypto').randomUUID(),{cache:false})
+   await temp.setProxy({mode:'fixed_servers',proxyRules:proxy,proxyBypassRules:'<-loopback>'})
+   const start=Date.now()
+   try{
+     const response=await temp.fetch('https://example.com/',{method:'HEAD',credentials:'omit',signal:AbortSignal.timeout(9000)})
+     return {ms:Date.now()-start,status:response.status}
+   }finally{await temp.closeAllConnections()}
+ }
  if(op==='clear'){
   if(windows.has(v)||busy.has(v))throw Error('Закройте профиль')
-  await profile(v).clearData();await profile(v).clearCache();for(const name of ['bookmarks','history','session','downloads']){
+  await profile(v).clearData();await profile(v).clearCache();for(const name of ['bookmarks','history','session','downloads','reports']){
     const f=path.join(root,ident(v)+'.'+name+'.json')
     for(const file of [f,f+'.tmp'])if(fs.existsSync(file))fs.unlinkSync(file)
   }
@@ -308,6 +322,7 @@ async function openProfile(p){
       const view = new WebContentsView({
         webPreferences: {
           session: ses,
+          webgl:!n.webgl,...guardPreferences(n),
           sandbox: true,
           contextIsolation: true,
           nodeIntegration: false,
@@ -317,7 +332,7 @@ async function openProfile(p){
       t.view = view;
       t.space=active?.space||0
       t.group=0
-      if(n.rtc||p.proxy)t.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
+      if(n.rtc||n.noRtc||p.proxy)t.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
       t.on('did-fail-load',(_,code,msg,url,main)=>{
         if(main && code!==-3 && active===t && web(url)){
           t.failed=url
@@ -484,8 +499,26 @@ async function openProfile(p){
             label:(x.sleeping||x.getTitle()||'Новая вкладка').slice(0,80).replaceAll('&','&&'),
             type:'radio',checked:x===active,click:()=>select(x)
           }))).popup({window:w})
+        case "audit":{
+          const flags=['canvas','audio','hardware','devices','clipboard','noRtc','screen','fontsLocal','tracking','cookies','signals','rtc','media','clean','secure','referrer','pings','fonts','popups','ads','local','sensors','hints','webgl','noScript','upgrade','requireProxy','autoCookies']
+          return showPanel('audit',{flags:flags.filter(key=>n[key]),stats:n.stats,proxy:!!p.proxy,privateMode:!!n.privateMode,weekly:p.report?report(lib,n):[]})
+        }
+        case "cookies":{
+          return ses.cookies.get({}).then(items=>{
+            if(!closing)showPanel('cookies',items.map(({name,domain,path,secure,httpOnly})=>({name,domain,path,secure,httpOnly})))
+          })
+        }
+        case "deleteCookie":{
+          if(typeof v?.domain!=='string')return
+          const url=(v.secure?'https://':'http://')+v.domain.replace(/^\./,'')+v.path
+          if(web(url))return ses.cookies.remove(url,v.name).then(()=>action('cookies'))
+          return
+        }
         case "privacy":
           return Menu.buildFromTemplate([
+            {label:'Отчёт и разрешения',click:()=>action('audit')},
+            {label:'Управление cookies',click:()=>action('cookies')},
+            {type:'separator'},
             {label:'За сеанс · заблокировано: '+n.stats.blocked,enabled:false},
             {label:'Очищено ссылок: '+n.stats.cleaned,enabled:false},
             {label:'Скрыто Referer: '+n.stats.referrers,enabled:false},
@@ -499,7 +532,7 @@ async function openProfile(p){
           const entry = (label,key)=>({label,click:()=>action(key)})
           return Menu.buildFromTemplate([
             entry('Команды Luna','commands'),entry('Режим Zen','zen'),
-            entry('Новая вкладка','new'),entry('Пространства и группы','spaces'),entry('Два сайта рядом','split'),
+            entry('Приватный поиск','privateSearch'),entry('Новая вкладка','new'),entry('Пространства и группы','spaces'),entry('Два сайта рядом','split'),
             {label:'Текущая вкладка',click:()=>tabMenu(active)},
             {label:'Масштаб · '+Math.round(active.getZoomFactor()*100)+'%',submenu:[
               {label:'Увеличить',click:()=>zoom(10)},
@@ -569,6 +602,8 @@ async function openProfile(p){
           home.show();
           home.focus();
           break;
+        case "privateSearch":
+          return openProfile({...p,id:require('node:crypto').randomUUID(),name:'Приватный поиск',ext:[],poll:false,remember:false,start:'new',route:'home',net:{...p.net,privateMode:true}})
         case "gpt":
           tab(gpt);
           break;
@@ -652,6 +687,11 @@ async function openProfile(p){
       closing = true;
       clearTimeout(snapshotTimer)
       files.close()
+      if(p.report&&!n.privateMode){try{report(lib,n)}catch{}}
+      if(n.autoCookies&&!n.privateMode){
+        busy.add(id)
+        ses.clearStorageData({storages:['cookies']}).catch(()=>{}).finally(()=>busy.delete(id))
+      }
       clearInterval(interval);clearInterval(timer);
       if(n.privateMode){ses.clearData().catch(()=>{});ses.closeAllConnections().catch(()=>{})}
       ipcMain.off("action", listener);
@@ -685,12 +725,13 @@ async function openProfile(p){
       readerView = new WebContentsView({
         webPreferences: {
           session: ses,
+          webgl:!n.webgl,...guardPreferences(n),
           sandbox: true,
           backgroundThrottling: false,
         },
       });
       reader = readerView.webContents;
-      if(n.rtc||p.proxy)reader.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
+      if(n.rtc||n.noRtc||p.proxy)reader.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
       reader.setWindowOpenHandler(() => ({ action: "deny" }));
       poll();
       interval = setInterval(poll, 300000);

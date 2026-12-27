@@ -49,6 +49,9 @@ function library(root,p,privateMode){
   }
   return {save,read,visit,snapshot}
 }
+function risky(name){
+  return /\.(exe|com|bat|cmd|msi|ps1|vbs|scr|reg|lnk|app|dmg|pkg|command|sh|jar|js|hta|iso|scf|url|desktop|pif|wsf|dll|sys)$/i.test(name.trim())||/[\u202a-\u202e\u2066-\u2069]/.test(name)
+}
 function downloads(ses,lib,notice){
   const jobs=new Map()
   const records=lib.read('downloads')
@@ -56,6 +59,14 @@ function downloads(ses,lib,notice){
     try{lib.save('downloads',records.slice(0,100))}catch{notice('Не удалось записать список загрузок')}
   }
   function start(event,item){
+    if(risky(item.getFilename())){
+      const result=require('electron').dialog.showMessageBoxSync({
+        type:'warning',message:'Файл может запускать код на компьютере',
+        detail:item.getFilename().replace(/[\u202a-\u202e\u2066-\u2069]/g,''),
+        buttons:['Отмена','Скачать'],defaultId:0,cancelId:0
+      })
+      if(result!==1){event.preventDefault();return}
+    }
     const id=require('node:crypto').randomUUID()
     const row={id,title:item.getFilename(),time:Date.now()}
     jobs.set(id,{item,row})
@@ -80,4 +91,4 @@ function downloads(ses,lib,notice){
     close(){ses.off('will-download',start);for(const {item} of jobs.values())item.cancel()}
   }
 }
-module.exports={library,downloads,bookmarks,valid}
+module.exports={library,downloads,bookmarks,valid,risky}

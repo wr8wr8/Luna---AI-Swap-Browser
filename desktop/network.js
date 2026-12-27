@@ -1,3 +1,4 @@
+const {filters,protectHeaders}=require('./shield')
 const {requestPolicy,crossOriginReferrer}=require('./privacy')
 const trackers=['google-analytics.com','googletagmanager.com','doubleclick.net','connect.facebook.net','mc.yandex.ru','hotjar.com','clarity.ms','segment.io','mixpanel.com','amplitude.com','adsrvr.org','scorecardresearch.com']
 function third(d){
@@ -11,19 +12,22 @@ function strip(headers,names){
 }
 async function configure(ses,p){
  const n={tracking:p.privacy,cookies:p.privacy,signals:p.privacy,rtc:p.privacy,media:p.privacy,...p.net}
+ if(n.requireProxy&&!p.proxy)throw Error('Для этого профиля обязателен прокси')
+ const check=filters(p,n)
  await ses.closeAllConnections()
  await ses.setProxy(p.proxy?{mode:'fixed_servers',proxyRules:p.proxy,proxyBypassRules:'<-loopback>'}:{mode:'system'})
  n.stats={blocked:0,cleaned:0,referrers:0}
  ses.webRequest.onBeforeRequest((d,cb)=>{
    let host=''
    try { host=new URL(d.url).hostname } catch {}
-   const result=requestPolicy(d,n,third(d),trackers.some(x=>host===x||host.endsWith('.'+x)))
+   const result=check(d)||requestPolicy(d,n,third(d),trackers.some(x=>host===x||host.endsWith('.'+x)))
    if(result.cancel)n.stats.blocked++
    if(result.redirectURL)n.stats.cleaned++
    cb(result)
  })
  ses.webRequest.onBeforeSendHeaders((d,cb)=>{
  const headers=d.requestHeaders
+ if(n.hints)strip(headers,['sec-ch-ua-arch','sec-ch-ua-bitness','sec-ch-ua-model','sec-ch-ua-platform-version','sec-ch-ua-full-version-list','device-memory','sec-ch-device-memory'])
  if(n.referrer&&crossOriginReferrer(d)){
    strip(headers,['referer'])
    n.stats.referrers++
@@ -34,6 +38,8 @@ async function configure(ses,p){
  })
  ses.webRequest.onHeadersReceived((d,cb)=>{
  const headers=d.responseHeaders||{}
+ if(/^https?:/i.test(d.url))protectHeaders(n,headers,d.resourceType)
+ if(n.hints)strip(headers,['accept-ch','critical-ch'])
  if(n.cookies&&third(d))strip(headers,['set-cookie'])
  cb({responseHeaders:headers})
  })

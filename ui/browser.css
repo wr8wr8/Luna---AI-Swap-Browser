@@ -97,3 +97,6 @@ body.side.mac nav{padding-left:84px;app-region:drag}
 [role=tab][data-group="3"]{border-bottom:3px solid #ffbd92}
 [role=tab][data-group="4"]{border-bottom:3px solid #89bcff}
 @media(max-width:520px){[data-a=spaces]{display:none}}
+.shieldStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.shieldStats div{background:#ffffff09;border-radius:12px;padding:14px}
+.shieldStats b{font-size:26px;color:var(--accent);display:block}
