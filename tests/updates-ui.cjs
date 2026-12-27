@@ -25,12 +25,12 @@ async function run(){
     await home.evaluate(()=>{
       const original=api
       api=(op,...args)=>{
-        if(op==='version')return Promise.resolve('1.0.0-beta.4')
-        if(op==='releaseCheck')return Promise.resolve({tag:'v1.0.0-beta.5',bytes:109060000,name:'Luna-v1.0.0-beta.5-Portable-mac-arm64.zip'})
+        if(op==='version')return Promise.resolve('1.0.0-beta.5')
+        if(op==='releaseCheck')return Promise.resolve({tag:'v1.0.0-beta.6',bytes:109060000,name:'Luna-v1.0.0-beta.6-Portable-mac-arm64.zip'})
         if(op==='releaseDownload')return new Promise(resolve=>{showProgress(52);setTimeout(()=>resolve(true),500)})
         return original(op,...args)
       }
-      release.version='1.0.0-beta.4'
+      release.version='1.0.0-beta.5'
     })
     await home.locator('#releaseToast .accept').click({timeout:8000})
     await home.waitForSelector('#releases.hasRelease')
@@ -42,7 +42,7 @@ async function run(){
     await wait(450)
     if(process.env.LUNA_SHOTS)await home.screenshot({path:'/workspace/Luna-updates.png'})
     await home.getByText('Пропустить версию',{exact:true}).click()
-    assert.equal(await home.evaluate(()=>state.skipRelease),'v1.0.0-beta.5')
+    assert.equal(await home.evaluate(()=>state.skipRelease),'v1.0.0-beta.6')
     await home.getByText('Вернуть уведомления',{exact:true}).click()
     await home.locator('#releaseCard .accept').click()
     await home.waitForSelector('#releaseCard progress[value="52"]',{timeout:2000})

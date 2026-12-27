@@ -43,3 +43,15 @@ main{display:flex;flex-direction:column;gap:22px}
 #date{margin:5px 0 0}main nav{margin:0}
 main time{letter-spacing:-.04em}
 @media(max-height:440px){footer{display:flex;bottom:3px}main{gap:9px}main time{font-size:44px}}
+body{--panel:#15161b;--base:#101115}
+body:not(.plain){background:linear-gradient(180deg,#040509ed,#090b10ab 55%,#05060b66),url(dusk.webp) center/cover #07080a}
+body:not(.plain)[data-sky=still]::before{backdrop-filter:saturate(.38)}
+main form,main a,#theme,dialog{border:1px solid #ffffff21;backdrop-filter:blur(var(--blur));box-shadow:inset 0 1px #ffffff08,0 10px 24px #0002}
+main nav a{padding:10px 15px;border-radius:min(11px,var(--radius))}
+main input::placeholder,#date{color:#c3c6d0}
+main time{font-weight:500;letter-spacing:-.055em;font-size:clamp(54px,10vh,96px)}
+main nav a:hover,#theme:hover,button:hover{background:#ffffff16}
+main form:focus-within{background:#17191edb}
+main form button{background:#ffffff0b}
+footer{opacity:.82}
+@media(max-width:480px){main nav{flex-wrap:wrap}main nav a{padding:9px 10px}}

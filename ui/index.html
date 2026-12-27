@@ -7,7 +7,7 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
   /><title>Luna</title>
-  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="prefs.css"><link rel="stylesheet" href="updates.css">
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="prefs.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="graphite.css">
   <body>
     <div id="sky"></div>
     <header>
@@ -20,7 +20,7 @@
         >Luna</strong
       >
       <nav>
-        <button id="protect" hidden title="Заблокировать"><i data-lucide="lock"></i></button><button id="agentButton" title="Агенты MCP"><i data-lucide="bot"></i><span>MCP</span></button><button id="hubButton" title="GPT Hub"><i data-lucide="orbit"></i><span>GPT Hub</span></button><button id="search" title="Быстрый переход (Ctrl / ⌘ K)"><i data-lucide="search"></i></button
+        <button id="protect" hidden title="Заблокировать"><i data-lucide="lock"></i></button><button id="agentButton" title="Агенты MCP"><i data-lucide="bot"></i><span>MCP</span></button><button id="hubButton" title="GPT Hub"><i data-lucide="orbit"></i><span>GPT Hub</span></button><button hidden id="search" title="Быстрый переход (Ctrl / ⌘ K)"><i data-lucide="search"></i></button
         ><button id="extensions">
           <i data-lucide="puzzle"></i><span>Расширения</span></button
         ><b></b
@@ -32,10 +32,10 @@
       </nav>
     </header>
     <main>
-      <h1>Выберите профиль</h1>
+      <div class="picker-head"><h1>Профили</h1>
       <input hidden id="query" placeholder="Поиск профиля" />
-      <div class="filters"><button id="order"></button><button id="jumpBtn">Поиск <kbd>⌘ / Ctrl K</kbd></button></div><section></section>
-      <button id="add"><i data-lucide="plus"></i>Новый профиль</button>
+      <div class="filters"><button id="order"></button><button id="jumpBtn">Поиск <kbd>Ctrl K</kbd></button>
+      <button id="add"><i data-lucide="plus"></i>Новый профиль</button></div></div><section></section>
     </main>
     <dialog></dialog>
     <aside hidden></aside><div id="releaseToast" role="status" hidden></div>

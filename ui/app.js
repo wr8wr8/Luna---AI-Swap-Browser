@@ -53,7 +53,8 @@ function save(next = state) {
   render();
 }
 function drawTheme(s) {
-  document.body.style.setProperty("--accent", s.accent || "#b9abff");
+  document.body.style.setProperty("--accent", s.accent || "#d4d8f6");
+  document.body.classList.toggle("custom-wall",!!s.wall)
   $("#sky").style.filter =
     "hue-rotate(" + (s.hue || 0) + "deg) brightness(" + (s.light || 100) + "%)";
   $("#sky").style.backgroundImage = s.wall ? "url(" + s.wall + ")" : "";
@@ -86,6 +87,7 @@ function render() {
   drawTheme(state);
   $("section").replaceChildren();
   $("#order").innerHTML=icon("arrow-down-wide-narrow")+(state.sorted?"По остатку":"По порядку")
+ $("#jumpBtn kbd").textContent=navigator.platform.includes('Mac')?'⌘ K':'Ctrl K'
  const profiles=[...state.profiles]
  if(state.sorted)profiles.sort((a,b)=>remaining(b)-remaining(a))
  for(const p of profiles){
@@ -363,7 +365,7 @@ $("#theme").onclick = () => {
   modal(
     "Оформление",
     'Цвет акцента<input type="color" value="' +
-      (s.accent || "#b9abff") +
+      (s.accent || "#d4d8f6") +
       '">Оттенок обоев<input type="range" min="-180" max="180" value="' +
       (s.hue || 0) +
       '">Яркость<input type="range" min="30" max="125" value="' +

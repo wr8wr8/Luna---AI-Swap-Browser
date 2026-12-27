@@ -124,4 +124,4 @@ jobs:
           test "$(ls Luna-*.zip | wc -l)" -eq 3
           test "$(ls LunaLite-*.zip | wc -l)" -eq 3
           test "$(ls LunaMCP-*.zip | wc -l)" -eq 3
-          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false --title "Luna $GITHUB_REF_NAME" --notes-file docs/release.md Luna*.zip SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false --title "Luna Browser $GITHUB_REF_NAME" --notes-file docs/release.md Luna*.zip SHA256SUMS.txt

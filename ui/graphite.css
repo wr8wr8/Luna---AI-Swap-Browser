@@ -1,0 +1,76 @@
+/* Profile picker and native dialogs share one neutral glass surface. */
+:root{color-scheme:dark;--edge:#ffffff1a;--sub:#acb0bd;--surface:linear-gradient(145deg,#ffffff0a,transparent 58%),#121419a8}
+body{background:#07080b;color:#f6f7fa}
+#sky{background-size:cover;background-position:center 61%}
+#sky:after{content:"";position:absolute;inset:0;backdrop-filter:saturate(.38);background:linear-gradient(180deg,#050609e8 0%,#06070ab8 36%,#05060a70 72%,#05060996)}
+.custom-wall #sky:after{background:#08090b59;backdrop-filter:none}
+header{height:74px;padding:0 clamp(24px,4vw,70px);border-bottom:1px solid #ffffff0f;background:#08090c33}
+header strong{gap:9px;font-size:23px;letter-spacing:-.8px}
+header strong svg{color:#f3f4fd;width:29px;height:29px;filter:none}
+header nav{gap:4px}
+#extensions,#settings,header nav button{border:1px solid transparent;background:none;border-radius:10px;padding:9px 11px;font-size:13px;gap:8px;color:#d1d3dc}
+header nav svg{width:17px;height:17px}
+#settings:hover,#extensions:hover,header nav button:hover{background:#ffffff0b;border-color:#ffffff0a;color:white}
+nav b{border-color:#ffffff21;margin:0 6px}
+button,input,select{border-radius:11px}
+button{transition:background .16s ease,color .16s ease,border-color .16s ease}
+button:active{scale:.985}
+button:focus-visible,article:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+main{width:calc(100% - 72px);max-width:980px;margin:clamp(54px,13vh,152px) auto 84px}
+.picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;gap:16px}
+h1{font-size:clamp(28px,3vw,35px);margin:0;letter-spacing:-1.25px}
+.filters{display:flex;align-items:center;margin:0;gap:9px}
+.filters button,#add{height:38px;gap:9px;margin:0;background:#ffffff09;color:#cdd0da;border:1px solid var(--edge);font-size:13px;padding:0 14px;border-radius:11px;backdrop-filter:blur(16px);box-shadow:inset 0 1px #ffffff04}
+.filters button:hover{background:#ffffff16;color:white}
+.filters kbd{font:11px system-ui;color:#979ba7}
+.filters #add{background:#edeef4;color:#12131a;font-weight:700;border-color:#fff8}
+.filters #add:hover{background:white}
+section{gap:18px;justify-content:flex-start}
+article{width:calc((100% - 36px)/3);padding:22px 24px;border-radius:23px;border:1px solid #ffffff24;background:var(--surface);backdrop-filter:blur(32px) saturate(115%);box-shadow:inset 0 1px #ffffff0b,0 16px 38px #0002;transition:background .2s,border-color .2s;animation:appear .24s ease-out}
+article:hover{transform:none;border-color:#ffffff40;box-shadow:inset 0 1px #ffffff0b,0 16px 38px #0002}
+article .tool,article>.icon{padding:9px;color:var(--sub);top:12px}
+article .tool{left:12px}
+article>.icon{right:12px}
+article .tool svg,article>.icon svg{width:17px;height:17px}
+article .avatar{filter:drop-shadow(0 10px 12px #0004);transition:transform .35s ease}
+article:hover .avatar{rotate:0deg;scale:1;transform:translateY(-2px)}
+h3{margin:6px 0;font-size:21px}
+.os,.signal{color:#b4b8c5;font-size:12px}
+.os svg{width:14px;height:14px}
+article .quota{margin:19px 0 9px;border-color:#ffffff17;padding:17px 0 6px}
+.meter{font-variant-numeric:tabular-nums;color:#e3e5ec}
+.meter time,.stamp{color:#a6aab7}
+.track{height:4px;background:#ffffff1c}
+.meter strong{font-size:13px}
+.stamp{margin-top:14px}
+.launch{border:1px solid #ffffff1c;background:#ffffff0d;font-size:13px;min-height:40px;padding:0 15px;box-shadow:inset 0 1px #ffffff08}
+.launch svg{width:15px;height:15px}
+.launch:hover{background:#ffffff1c;color:white;border-color:#ffffff40}
+dialog,#prefs,#releaseToast:not([hidden]),aside{background:linear-gradient(135deg,#ffffff07,transparent 45%),#101115db;backdrop-filter:blur(32px) saturate(115%);border:1px solid #ffffff20;box-shadow:inset 0 1px #ffffff0a,0 28px 80px #0007;border-radius:21px}
+dialog::backdrop,#prefs::backdrop{background:#02030672;backdrop-filter:blur(12px)}
+.rail{background:#06070a52}
+.block,#releaseCard{background:#ffffff09;border:1px solid #ffffff12;border-radius:15px}
+#releaseCard{margin-top:20px}
+#prefs .releaseIcon,#releaseToast .releaseIcon{background:#ffffff0a;box-shadow:inset 0 0 0 1px var(--edge)}
+#releaseToast:not([hidden]){background-color:#14151ae6}
+@media(max-width:980px){
+  main{width:calc(100% - 48px)}
+  article{padding-inline:18px}
+}
+@media(max-width:840px){
+  article{width:calc((100% - 18px)/2)}
+  main{margin-top:42px}
+  .filters button,#add{font-size:12px}
+  .filters kbd,.filters #jumpBtn kbd{display:none}
+}
+@media(max-width:680px){
+  #extensions span{display:none}
+  .filters button,.filters #add{padding-inline:10px}
+  .picker-head{flex-wrap:wrap}
+}
+@media(max-width:555px){
+  article{width:100%}
+  header nav span{display:none}
+  .filters{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){article,article .avatar{transition:none;animation:none}article:hover .avatar{transform:none}}
