@@ -1,4 +1,4 @@
-name: Portable memory
+name: Release navigation and profile switching
 on:
   workflow_dispatch:
   push:

@@ -118,14 +118,25 @@ def run():
                     assert site.evaluate("document.activeElement.id") == "typing"
                     site.keyboard.type("test")
                     assert site.locator("#typing").input_value() == "test"
-                    with ctx.expect_page() as tab:
-                        window.locator('[data-a="new"]').click()
-                    blank = tab.value
-                    blank.locator("form input").click()
-                    blank.keyboard.type("luna search")
-                    blank.keyboard.press("Enter")
-                    blank.wait_for_url("https://duckduckgo.com/?q=luna%20search", timeout=5000)
-                    window.locator('[role="tab"] button').last.click()
+                    for iteration in range(3):
+                        with ctx.expect_page() as tab:
+                            window.locator('[data-a="new"]').click()
+                        blank = tab.value
+                        blank.wait_for_url("**/blank.html?**", wait_until="load")
+                        # Wait for the widget layout and the native content view to paint.
+                        blank.wait_for_function("()=>document.querySelector('#rows label') && document.fonts.status==='loaded'")
+                        blank.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))")
+                        query = blank.locator("form input")
+                        query.click()
+                        assert query.evaluate("e=>e===document.activeElement"), "New tab input did not receive focus"
+                        text = f"luna search {iteration}"
+                        blank.keyboard.type(text)
+                        assert query.input_value() == text, repr(query.input_value())
+                        blank.keyboard.press("Enter")
+                        blank.wait_for_url("https://duckduckgo.com/?q=" + text.replace(" ", "%20"), timeout=15000)
+                        print("Verified new tab search", blank.url, flush=True)
+                        with blank.expect_event("close"):
+                            window.locator('[role="tab"] button').last.click()
                     print("Navigation, error recovery, website input and search passed", flush=True)
                 window.locator('[data-a="home"]').click()
                 home.wait_for_selector("article")
