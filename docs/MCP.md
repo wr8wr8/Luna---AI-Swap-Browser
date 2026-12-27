@@ -1,6 +1,6 @@
 # Luna MCP
 
-Luna exposes a local MCP stdio server. Start one client process per session. The Rust executable is named `luna-mcp` on macOS and `luna-mcp.exe` on Windows. The desktop ZIP includes it beside the application. Do not separate it from the application if using generated configurations.
+Luna exposes a local MCP stdio server. Start one client process per session. The Rust executable is named `luna-mcp` on macOS and `luna-mcp.exe` on Windows. The installed macOS app includes the server in `Luna.app/Contents/Resources`. The desktop ZIP includes it beside the application. Do not separate it from the application if using generated configurations.
 
 ## Static pages without Electron
 

@@ -5,22 +5,28 @@
 
 你可以在工作窗口写报告，同时让 Claude Code 或 Codex 在单独的窗口查阅文档。**Luna Browser** 为每个配置文件隔离标签页、Cookie 和网站存储。你可以指定智能体允许访问的网站，并决定是否开放编辑权限。
 
-## 下载便携版 ZIP · [1.0 beta 6](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v1.0.0-beta.6)
+## 下载 Luna Browser · [1.0 beta 7](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v1.0.0-beta.7)
 
-| 平台 | Luna | Luna Lite | MCP |
+| 平台 | macOS DMG | Portable ZIP | MCP |
 | --- | --- | --- | --- |
-| <img src="docs/mac.svg" width="15"> macOS Apple Silicon | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-mac-arm64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-mac-arm64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-mac-arm64.zip) |
-| <img src="docs/mac.svg" width="15"> macOS Intel | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-mac-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-mac-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-mac-x64.zip) |
-| <img src="docs/windows.svg" width="15"> Windows x64 | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-windows-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-windows-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-windows-x64.zip) |
+| <img src="docs/mac.svg" width="15"> macOS Apple Silicon | [DMG](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-mac-arm64.dmg) | [ZIP](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-Portable-mac-arm64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/LunaMCP-v1.0.0-beta.7-mac-arm64.zip) |
+| <img src="docs/mac.svg" width="15"> macOS Intel | [DMG](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-mac-x64.dmg) | [ZIP](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-Portable-mac-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/LunaMCP-v1.0.0-beta.7-mac-x64.zip) |
+| <img src="docs/windows.svg" width="15"> Windows x64 | — | [ZIP](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-Portable-windows-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/LunaMCP-v1.0.0-beta.7-windows-x64.zip) |
 
-[SHA-256](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/SHA256SUMS.txt) · [GitHub Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases) · [MCP](docs/MCP.md) · [GitHub Actions](https://github.com/wr8wr8/Luna---AI-Swap-Browser/actions)
+[SHA-256](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/SHA256SUMS.txt) · [GitHub Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases) · [MCP](docs/MCP.md) · [GitHub Actions](https://github.com/wr8wr8/Luna---AI-Swap-Browser/actions)
 
-**日常浏览请选择 Chromium 版，已包含 MCP。** 请将完整压缩包解压到可写目录，并将配套程序保留在应用旁边。
+**Mac** · 打开 DMG，将 Luna 拖入“应用程序”。已内置 MCP。配置文件保存在 `~/Library/Application Support/Luna/Data`。从便携版迁移时，请先退出应用并备份旧的 Data 文件夹。在首次启动前将其复制到此位置，请勿覆盖已有数据。
+
+**Windows 和 Mac 便携版** · 将 ZIP 完整解压到可写目录，保留配套的 MCP 程序。
 
 > macOS 版本仅有临时签名，未经 Apple 公证。Windows 版本未签名。操作系统可能阻止启动。
 
 ![Luna 的行星头像、剩余额度和重置时间](docs/Luna-home.png)
 *图中账号和额度均为演示数据。*
+
+点击列表中的配置文件即可在同一窗口中打开。通过地址栏旁的行星切换账号，标签页会保留。使用 ⌘L 或 Ctrl+L 输入地址。建议来自本地数据。
+
+![Luna Browser](docs/Luna-browser.png)
 
 ## 每个账号都有自己的工作空间
 
@@ -45,14 +51,13 @@
 | 版本 | 适用场景 | 限制 |
 | --- | --- | --- |
 | **Luna** | 标签页、扩展、多账号及交互式智能体 | [内存占用](docs/performance.ru.md) 超过 100 MB |
-| **Lite** | 阅读静态 HTTPS 网页 | 无 JavaScript、Cookie 或网页登录 |
 | **MCP** | 为 AI 客户端提供 Rust stdio 服务 | 交互模式需要 Luna 窗口 |
 
 ## GitHub 更新
 
 点击铃铛手动检查，也可以在配置文件面板打开时启用每日检查。支持测试版、稍后提醒和跳过版本。更新请求使用系统网络，不经过配置文件代理。
 
-Luna 会根据 GitHub 元数据校验 ZIP 大小和 SHA-256。退出应用，备份 `Data`，解压到新目录并复制 `Data`。beta 4 或更早版本需要手动下载。
+Luna 根据 GitHub 元数据校验大小和 SHA-256。请先退出应用。DMG 用户可将新版本拖入“应用程序”。便携版用户请备份 `Data`，解压到新目录并复制 `Data`。
 
 <details><summary>新标签页和更新通知示例</summary>
 

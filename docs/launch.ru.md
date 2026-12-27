@@ -32,4 +32,4 @@ Luna Browser объединяет браузер на Chromium, менеджер
 
 В новой бете обновили тёмную панель профилей, сохранили планеты и добавили уведомления о релизах GitHub. Браузер скачивает обновление по запросу и проверяет архив перед распаковкой.
 
-[Скачать portable-версию для macOS или Windows](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v1.0.0-beta.6) · [Инструкция на русском](../README.ru.md)
+[Скачать Luna Browser для macOS или Windows](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v1.0.0-beta.7) · [Инструкция на русском](../README.ru.md)

@@ -5,22 +5,28 @@
 
 Пока вы пишете отчёт в рабочем профиле, Claude Code или Codex может изучать документацию в соседнем окне. **Luna Browser** разделяет вкладки, cookies и данные сайтов. Вы выбираете, какие сайты открыть агенту и что ему разрешить.
 
-## Скачать ZIP · [1.0 beta 6](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v1.0.0-beta.6)
+## Скачать Luna Browser · [1.0 beta 7](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v1.0.0-beta.7)
 
-| Платформа | Luna | Luna Lite | MCP |
+| Платформа | macOS DMG | Portable ZIP | MCP |
 | --- | --- | --- | --- |
-| <img src="docs/mac.svg" width="15"> macOS Apple Silicon | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-mac-arm64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-mac-arm64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-mac-arm64.zip) |
-| <img src="docs/mac.svg" width="15"> macOS Intel | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-mac-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-mac-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-mac-x64.zip) |
-| <img src="docs/windows.svg" width="15"> Windows x64 | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/Luna-v1.0.0-beta.6-Portable-windows-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaLite-v1.0.0-beta.6-windows-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/LunaMCP-v1.0.0-beta.6-windows-x64.zip) |
+| <img src="docs/mac.svg" width="15"> macOS Apple Silicon | [DMG](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-mac-arm64.dmg) | [ZIP](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-Portable-mac-arm64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/LunaMCP-v1.0.0-beta.7-mac-arm64.zip) |
+| <img src="docs/mac.svg" width="15"> macOS Intel | [DMG](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-mac-x64.dmg) | [ZIP](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-Portable-mac-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/LunaMCP-v1.0.0-beta.7-mac-x64.zip) |
+| <img src="docs/windows.svg" width="15"> Windows x64 | — | [ZIP](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/Luna-v1.0.0-beta.7-Portable-windows-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/LunaMCP-v1.0.0-beta.7-windows-x64.zip) |
 
-[SHA-256](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.6/SHA256SUMS.txt) · [GitHub Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases) · [MCP](docs/MCP.md) · [GitHub Actions](https://github.com/wr8wr8/Luna---AI-Swap-Browser/actions)
+[SHA-256](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.7/SHA256SUMS.txt) · [GitHub Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases) · [MCP](docs/MCP.md) · [GitHub Actions](https://github.com/wr8wr8/Luna---AI-Swap-Browser/actions)
 
-**Для повседневной работы выберите Chromium.** В него уже входит MCP. Распакуйте архив целиком в папку с правом записи. Оставьте `luna-mcp` рядом с приложением.
+**Mac** · Откройте DMG и перетащите Luna в «Программы». MCP уже внутри. Профили хранятся в `~/Library/Application Support/Luna/Data`. Для переноса из portable закройте обе версии и сделайте резервную копию. До первого запуска скопируйте старую папку Data в `~/Library/Application Support/Luna/`. Не заменяйте существующие данные.
+
+**Windows и portable для Mac** · Распакуйте ZIP целиком в папку с правом записи. Оставьте программу MCP рядом с Luna.
 
 > Сборки для macOS имеют локальную подпись без нотарификации Apple. Сборки Windows не подписаны. Система может заблокировать запуск.
 
 ![Профили Luna с планетами, остатками и временем до сброса](docs/Luna-home.png)
 *Демонстрационные аккаунты и значения лимитов.*
+
+Нажмите на строку профиля, чтобы открыть его в том же окне. Планета справа от адреса возвращает к списку без потери вкладок. Нажмите ⌘L или Ctrl+L для ввода адреса. Подсказки работают локально.
+
+![Luna Browser](docs/Luna-browser.png)
 
 ## Один профиль для каждого аккаунта
 
@@ -45,14 +51,13 @@
 | Версия | Задача | Ограничения |
 | --- | --- | --- |
 | **Luna** | Вкладки, расширения, аккаунты и окна агентов | [Расход памяти](docs/performance.ru.md) превышает 100 МБ |
-| **Lite** | Чтение статических HTTPS-страниц | Без JavaScript, cookies и входа на сайты |
 | **MCP** | Сервер на Rust для клиента ИИ | Для интерактивной работы нужно окно Luna |
 
 ## Обновления через GitHub
 
 Нажмите колокольчик для разовой проверки или включите ежедневную проверку при открытой панели профилей. Для бета-версий включите соответствующий канал. Уведомление можно отложить или пропустить версию. Запрос идёт через системную сеть вне прокси профилей.
 
-Luna сверяет размер и SHA-256 архива с данными GitHub. Закройте браузер, сделайте резервную копию `Data`, распакуйте ZIP в новую папку и перенесите туда копию `Data`. С beta 4 и более ранних версий скачайте ZIP вручную.
+Luna сверяет размер и SHA-256 файла с GitHub. Закройте браузер. Для установки из DMG перетащите новую версию в «Программы». Для portable сделайте резервную копию `Data`, распакуйте ZIP в новую папку и перенесите туда копию `Data`.
 
 <details><summary>Стартовая страница и пример уведомления</summary>
 
