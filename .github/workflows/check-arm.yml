@@ -1,0 +1,57 @@
+name: Apple Silicon portable release check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-arm.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download matching release and verify integrity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          version=v$(python3 -c 'import json; print(json.load(open("desktop/package.json"))["version"])')
+          mkdir smoke
+          cd smoke
+          gh release download "$version" -p '*mac-arm64.zip' -p SHA256SUMS.txt
+          grep 'mac-arm64.zip$' SHA256SUMS.txt > arm.txt
+          test "$(wc -l < arm.txt)" -eq 3
+          shasum -a 256 -c arm.txt
+          ditto -x -k Luna-*-Portable-mac-arm64.zip desktop
+          ditto -x -k LunaLite-*-mac-arm64.zip lite
+          ditto -x -k LunaMCP-*-mac-arm64.zip cli
+          codesign --verify --deep --strict desktop/Luna.app
+          codesign --verify --deep --strict lite/LunaLite.app
+          cmp cli/luna-mcp desktop/luna-mcp
+          cmp cli/luna-mcp lite/LunaLite.app/Contents/MacOS/luna-mcp
+      - name: Test native reader and MCP discovery
+        run: |
+          set -euo pipefail
+          cd smoke
+          /usr/bin/time -l lite/LunaLite.app/Contents/MacOS/LunaLite --smoke
+          cli/luna-mcp --origin https://example.com > result.jsonl <<'JSON'
+          {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"release-check","version":"1"}}}
+          {"jsonrpc":"2.0","method":"notifications/initialized"}
+          {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+          JSON
+          python3 -c 'import json; init,tools=map(json.loads,open("result.jsonl")); assert init["result"]["serverInfo"]["name"]=="luna" and len(tools["result"]["tools"])==4'
+      - name: Open portable application via Launch Services
+        run: |
+          set -euo pipefail
+          cd smoke/desktop
+          open -n --env LUNA_SMOKE=1 --stderr "$PWD/errors" Luna.app
+          for i in {1..60}; do
+            if test -f Data/smoke-ok; then cat Data/smoke-ok; exit 0; fi
+            if test -f Data/smoke-error; then cat Data/smoke-error; exit 1; fi
+            sleep 1
+          done
+          tail -20 errors
+          exit 1
