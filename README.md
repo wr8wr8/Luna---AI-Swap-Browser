@@ -40,3 +40,9 @@ npx --yes electron@42.11.18 desktop
 [Older embedded browser preview](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
 
 ![Agent profiles](docs/Luna-agents.png)
+
+## GitHub updates
+
+In the full desktop app, click the bell to check manually or opt into daily checks while the picker is available. You can include beta versions, snooze or skip a release. GitHub requests use the system network outside profile proxies. Luna saves the matching portable ZIP under Downloads and checks its size and SHA-256 against GitHub metadata. This verifies integrity, not publisher identity. Quit Luna, back up Data, extract into a fresh folder and copy Data to it. Beta 4 and earlier require a manual upgrade.
+
+![Example update notification](docs/Luna-notification.png)

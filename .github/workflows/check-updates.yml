@@ -2,8 +2,8 @@ name: GitHub update integration
 on:
   workflow_dispatch:
   push:
-    branches: [luna-next]
-    paths: ['desktop/updates.js', 'tests/update-live.cjs', '.github/workflows/check-updates.yml']
+    branches: [main]
+    paths: ['desktop/package.json', 'desktop/updates.js', 'tests/update-live.cjs', '.github/workflows/check-updates.yml']
 permissions:
   contents: read
 jobs:

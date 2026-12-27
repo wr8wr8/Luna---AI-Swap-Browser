@@ -25,3 +25,9 @@
 这是测试版。macOS 使用临时签名，未公证。Windows 版本未签名，系统可能阻止运行。完整版内存使用超过 100 MB。[旧版](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
 
 ![Agent profiles](docs/Luna-agents.png)
+
+## GitHub 更新
+
+在完整桌面版中点击铃铛，可手动检查或开启每日检查。支持测试版、稍后提醒和跳过版本。检查通过系统网络访问 GitHub，不使用个人资料代理。下载后会根据 GitHub 元数据验证 ZIP 大小和 SHA-256。请退出 Luna，备份 Data，将 ZIP 解压到新目录并复制 Data。Beta 4 及更早版本需要手动升级。
+
+![更新通知示例](docs/Luna-notification.png)
