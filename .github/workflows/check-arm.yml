@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/check-arm.yml']
+    paths: ['desktop/package.json', '.github/workflows/check-arm.yml']
 permissions:
   contents: read
 jobs:

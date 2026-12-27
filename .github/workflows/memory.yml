@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tests/release_memory.py', '.github/workflows/memory.yml']
+    paths: ['desktop/package.json', 'tests/release_memory.py', '.github/workflows/memory.yml']
 permissions:
   contents: read
 jobs:
