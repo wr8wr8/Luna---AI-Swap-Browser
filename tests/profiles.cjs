@@ -78,5 +78,28 @@ test('Two clients and a human profile are isolated; restore loads on demand',{ti
   assert(!(await b.call('text')).isError)
   await home.evaluate(id=>api('agentStop',id),second.id)
   assert(await win.isVisible('nav'))
+  const blanks=()=>context.pages().filter(t=>t.url().includes('/blank.html?'))
+  const add=async()=>{
+    const ready=context.waitForEvent('page')
+    await win.evaluate(()=>bar.send('new'))
+    const page=await ready
+    await page.waitForSelector('form input')
+    return page
+  }
+  const draft=await add()
+  await draft.locator('form input').fill('keep this query')
+  const empty=await add()
+  await win.waitForSelector("[role=tab]:nth-child(52)")
+  const original=await win.evaluate(()=>current)
+  await add()
+  for(let n=0;n<50&&!empty.isClosed();n++)await delay(100)
+  assert(empty.isClosed())
+  assert.equal(await draft.locator('form input').inputValue(),'keep this query')
+  const wake=context.waitForEvent('page')
+  await win.evaluate(id=>bar.send('select',id),original)
+  const restored=await wake
+  await restored.waitForSelector('form input')
+  assert.equal(await restored.locator('form input').inputValue(),'')
+  assert(blanks().includes(draft))
   await home.close()
 })

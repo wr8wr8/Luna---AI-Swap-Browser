@@ -1,4 +1,4 @@
-const {freeze,dormant}=require('./dormant')
+const {freeze,dormant,blankSlot,canPark}=require('./dormant')
 const {connectAgent,originOf,scope}=require('./agent')
 const agents=new Map()
 const {chatAddress,saveItem,draft}=require('./assistant')
@@ -285,7 +285,7 @@ async function openProfile(p){
       if (closing) return;
       clearTimeout(snapshotTimer)
       if(!n.privateMode&&p.start==='restore')snapshotTimer=setTimeout(snapshot,800)
-      state.tabs=tabs.map(t=>({id:t.id,title:t.getTitle()||'Новая вкладка',asleep:!!t.sleeping}))
+      state.tabs=tabs.map(t=>({id:t.id,title:t.getTitle()||'Новая вкладка',asleep:!!(t.sleeping||t.blank)}))
       state.asleep=state.tabs.filter(t=>t.asleep).length
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
@@ -319,8 +319,19 @@ async function openProfile(p){
       if(mac)w.setWindowButtonVisibility(bounds.y>5)
       w.webContents.send('bounds',{...bounds,right:companion?page.width+1:0})
     }
+    async function park(t){
+      if(!t?.blankURL||p.agent)return
+      try{
+        const background=x=>!closing&&x!==active&&x!==companion&&tabs.includes(x)
+        if(await canPark(t,background)&&background(t)&&!t.isDestroyed()&&t.getURL()===t.blankURL){
+          tabs[tabs.indexOf(t)]=blankSlot(t)
+          t.close({waitForBeforeUnload:false})
+          update()
+        }
+      }catch{/* A tab may have closed or navigated during the check. */}
+    }
     function wake(t){
-      if(!t.sleeping)return t
+      if(!t.sleeping&&!t.blank)return t
       const index=tabs.indexOf(t)
       if(index<0)return t
       const fresh=tab(t.sleeping,t)
@@ -337,9 +348,11 @@ async function openProfile(p){
           if(!old.isDestroyed()&&!image.isEmpty())old.preview=image.resize({width:260}).toDataURL()
         }).catch(()=>{})
       }
+      const previous=active
       if (active) {active.lastSeen=Date.now();w.contentView.removeChildView(active.view)}
       t=wake(t)
       active=t
+      if(previous!==t)void park(previous)
       w.contentView.addChildView(t.view);
       size();
       update();
@@ -499,7 +512,14 @@ async function openProfile(p){
       t.on("before-input-event", keys);
       if (!restoring)select(t);
       if (url) load(t, url);
-      else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo',clock:appearance.clock||'24',links:appearance.links||'all',palette:appearance.palette||'graphite',accent:appearance.accent||'violet',sky:appearance.sky||'still',color:appearance.color||'',icons:appearance.icons||'line',radius:appearance.radius||'18',opacity:appearance.opacity||'65',blur:appearance.blur||'20'}}).catch(()=>{});update(true)}
+      else {const query={engine:p.engine||'DuckDuckGo',clock:appearance.clock||'24',links:appearance.links||'all',palette:appearance.palette||'graphite',accent:appearance.accent||'violet',sky:appearance.sky||'still',color:appearance.color||'',icons:appearance.icons||'line',radius:appearance.radius||'18',opacity:appearance.opacity||'65',blur:appearance.blur||'20'}
+        const target=require('node:url').pathToFileURL(ui('blank.html'))
+        target.search=new URLSearchParams(query).toString()
+        t.blankURL=target.href
+        t.once('did-stop-loading',()=>park(t))
+        t.loadURL(t.blankURL).catch(()=>{})
+        if(!restoring)update(true)
+      }
       return t
     }
     let bindings

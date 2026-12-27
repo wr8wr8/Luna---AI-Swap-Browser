@@ -1,4 +1,8 @@
-## Luna 1.0 beta 1
+## Luna 1.0 beta 2
+
+Idle new tabs release their renderer in the background. Draft search queries, pinned tabs, open widget editors and tabs with navigation history are kept alive. This applies to personal windows. Chromium system translations bundled in this portable build cover English, Russian and Chinese. Other system messages may fall back to English.
+
+Пустые стартовые страницы в фоне освобождают память. Вкладки с текстом в поиске, открытым редактором виджетов и историей переходов остаются в памяти, как и закреплённые вкладки. В архив входят системные переводы Chromium на русский, английский и китайский. Для других языков возможен переход на английский.
 
 | Choose | Package | Capabilities |
 | --- | --- | --- |
@@ -8,7 +12,7 @@
 
 Choose mac-arm64 for Apple Silicon, mac-x64 for Intel Mac or windows-x64 for Windows. Unpack to a writable directory and keep the companion executable beside the full app. Close Luna before backing up Data. Back up before enabling master protection. No automatic migration to older versions. The full desktop exceeds 100 MB RAM.
 
-[Agent setup](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.1/docs/MCP.md) · [Measurements](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.1/docs/performance.ru.md)
+[Agent setup](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.2/docs/MCP.md) · [Measurements](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.2/docs/performance.ru.md)
 
 **Русский**
 

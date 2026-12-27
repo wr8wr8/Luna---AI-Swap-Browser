@@ -241,3 +241,24 @@ test('Dormant tabs retain navigation state without a renderer',()=>{
  assert.equal(t.space,2)
  assert(t.isAudioMuted())
 })
+test('empty start pages release their renderer only while idle and still in background',async()=>{
+ const {canPark,blankSlot}=require('./desktop/dormant')
+ let idle=true,history=1,inactive=true
+ const t={id:78,blankURL:'file:///blank.html',space:2,group:1,isDestroyed:()=>false,isLoading:()=>false,
+  navigationHistory:{length:()=>history},isAudioMuted:()=>true,getURL:()=>t.blankURL,executeJavaScript:async()=>idle}
+ const check=()=>canPark(t,()=>inactive)
+ assert(await check())
+ const slot=blankSlot(t)
+ assert(slot.blank&&slot.isAudioMuted()&&!slot.isLoading())
+ assert.deepEqual([slot.id,slot.space,slot.group],[78,2,1])
+ idle=false
+ assert.equal(await check(),false)
+ idle=true;history=2
+ assert.equal(await check(),false)
+ history=1;t.pinned=true
+ assert.equal(await check(),false)
+ t.pinned=false
+ const pending=check()
+ inactive=false
+ assert.equal(await pending,false)
+})

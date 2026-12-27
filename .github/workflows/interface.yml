@@ -34,6 +34,7 @@ jobs:
           mkdir desktop/extension
           cp extension/usage.js desktop/extension/
           npm exec --yes --package=@electron/packager@20.3.1 -- electron-packager desktop Luna --platform=${{ matrix.platform }} --arch=${{ matrix.arch }} --electron-version=42.11.18 --no-prune --icon=luna --extra-resource=luna-core${{ matrix.suffix }} --out=dist --app-bundle-id=app.luna.embedded
+          node tests/locales.cjs ${{ matrix.platform }} ${{ matrix.arch }}
       - if: runner.os == 'macOS'
         run: |
           set -eu
