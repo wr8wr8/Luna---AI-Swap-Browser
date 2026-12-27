@@ -14,7 +14,7 @@ class LunaLite : Form {
     [STAThread] static void Main(string[] args){
         Application.EnableVisualStyles();
         var form = new LunaLite();
-        if(Array.IndexOf(args,"--smoke")>=0)form.Shown+=(s,e)=>form.Close();
+        if(Array.IndexOf(args,"--smoke")>=0)form.Shown+=async (s,e)=>{await System.Threading.Tasks.Task.Delay(700);File.WriteAllText("lite-memory.txt",Process.GetCurrentProcess().WorkingSet64.ToString());form.Close();};
         Application.Run(form);
     }
     void Stop(){

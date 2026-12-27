@@ -59,7 +59,7 @@ final class Reader: NSObject, NSApplicationDelegate, NSTextViewDelegate {
             scroll.leadingAnchor.constraint(equalTo:view.leadingAnchor),scroll.trailingAnchor.constraint(equalTo:view.trailingAnchor),scroll.bottomAnchor.constraint(equalTo:view.bottomAnchor)])
         display("☾   Luna Lite\n\nВведите HTTPS-адрес. Lite показывает текст и ссылки без JavaScript, cookies и расширений. Для интерактивных сайтов откройте Luna.")
         win.center();win.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true);focus()
-        if CommandLine.arguments.contains("--smoke"){NSApp.terminate(nil)}
+        if CommandLine.arguments.contains("--smoke"){DispatchQueue.main.asyncAfter(deadline:.now()+0.7){NSApp.terminate(nil)}}
     }
     func display(_ value:String){
         let s=NSMutableAttributedString(string:value,attributes:[.font:NSFont.systemFont(ofSize:fontSize),.foregroundColor:NSColor.labelColor])

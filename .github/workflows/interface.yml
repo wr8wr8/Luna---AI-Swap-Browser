@@ -50,7 +50,7 @@ jobs:
           lipo Lite/LunaLite.app/Contents/MacOS/LunaLite -verify_arch "$target"
           lipo luna-mcp -verify_arch "$target"
           if [[ "$arch" == x64 ]]; then
-            Lite/LunaLite.app/Contents/MacOS/LunaLite --smoke
+            /usr/bin/time -l Lite/LunaLite.app/Contents/MacOS/LunaLite --smoke
           fi
           ditto -c -k --keepParent Lite/LunaLite.app LunaLite-${{ github.ref_name }}-mac-$arch.zip
           zip -9 LunaMCP-${{ github.ref_name }}-mac-$arch.zip luna-mcp
@@ -86,10 +86,11 @@ jobs:
           New-Item -ItemType Directory LiteWindows
           Copy-Item luna-mcp.exe LiteWindows/
           Copy-Item luna-mcp.exe dist/Luna-win32-x64/
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /optimize+ /utf8output /codepage:65001 /out:LiteWindows/LunaLite.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll lite/Luna.cs
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /optimize+ /utf8output /codepage:65001 /out:LiteWindows\LunaLite.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll lite\Luna.cs
           if ($LASTEXITCODE -ne 0) { throw 'Lite build failed' }
           $lite=Start-Process LiteWindows/LunaLite.exe -ArgumentList '--smoke' -PassThru
           if (!$lite.WaitForExit(20000) -or $lite.ExitCode -ne 0) { throw 'Lite startup failed' }
+          Write-Host "Lite startup working set bytes: $(Get-Content lite-memory.txt)"
           7z a -tzip -mx=9 LunaLite-${{ github.ref_name }}-windows-x64.zip ./LiteWindows
           7z a -tzip -mx=9 LunaMCP-${{ github.ref_name }}-windows-x64.zip ./luna-mcp.exe
           7z a -tzip -mx=7 Luna-${{ github.ref_name }}-Portable-windows-x64.zip ./dist/Luna-win32-x64
