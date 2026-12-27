@@ -367,7 +367,11 @@ async function refresh(){
  live=s
  for(const p of state.profiles){
  const status=s[p.id]
- if(p.poll&&status?.quota&&status.quota.time!==p.last?.time){p.last=status.quota;changed=true}
+ if(p.poll&&status?.quota&&status.quota.time!==p.last?.time){
+   const reset=recordLimit(p,status.quota)
+   if(reset.length&&p.notifyReset)api('limitNotice',{id:p.id,windows:reset})
+   changed=true
+ }
  if(status?.message&&p.last){delete p.last;changed=true}
  }
  if(changed)persist(state)

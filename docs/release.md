@@ -1,9 +1,9 @@
-## Luna Vault · 0.8.0 beta 1
+## Luna Intelligence · 0.9.0 beta 1
 
-Локальное хранилище паролей находится в меню профиля. Добавляйте записи вручную на сайтах HTTPS. Подстановка по кнопке проверяет источник и не отправляет форму. Автоблокировка через 5 минут после операции, при блокировке ОС и переходе в сон. Для восстановления копии нужен мастер-пароль и пустое хранилище. Потерянный пароль сбросить нельзя.
+GPT Hub сохраняет планеты и шкалы. Добавлены обратный отсчёт, уведомления при подтверждённом восстановлении, история замеров за 7 и 30 дней по выбору, ссылки на закреплённые чаты, два чата рядом и блокнот профиля. Источник лимитов — chatgpt.com/codex/settings/usage. Для работы нужен вход и доступные значения. Другие лимиты чата могут отличаться.
 
-Opt-in, per-profile password vault with scrypt and AES-256-GCM. Experimental, no independent security audit. Only vault entries are encrypted by Luna. Browsing data, settings and website storage are separate. No biometric integration in this build. No automatic password capture.
+Notes and prompts are local plain text. Review the text before sending it to the ChatGPT site as a draft. Luna does not press Send. Summary and translation prepare prompts for manual submission. The web integration was checked with a test fixture, not a signed-in account. Models are selected in the chat UI.
 
-密码库按配置文件隔离。手动添加和填充，支持加密备份。主密码不可重置。
+新增 GPT 面板、分屏聊天、笔记和提示词。配额来自用量页面。提交之前请检查草稿。
 
 Extract to a writable directory. Back up Data before upgrading. Windows unsigned. macOS ad hoc signing only, no notarization. Gatekeeper can block launch. Apple Silicon binaries verified by architecture and signature only.

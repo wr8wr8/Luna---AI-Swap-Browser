@@ -403,3 +403,13 @@ dialog:has(#network){width:min(510px,93vw);scrollbar-width:thin;scrollbar-color:
 #network [role=switch]:checked{background:var(--accent)}
 #network [role=switch]:checked::before{transform:translateX(14px);background:#161521}
 @media(prefers-reduced-motion:no-preference){#network [role=switch]::before{transition:transform .13s}}
+dialog:has(#hub){width:min(640px,94vw);scrollbar-width:thin}
+.orbit{padding:16px;margin:12px 0;border-radius:20px;background:#ffffff09;border:1px solid #ffffff0f}
+.orbit>div:first-child{display:flex;align-items:center;gap:14px}
+.orbit img{width:48px;height:48px;object-fit:contain}
+.orbit b{font-size:17px;flex:1}
+.orbit summary{margin-top:14px;color:var(--accent);cursor:pointer;font-size:13px}
+.orbit small{display:block}
+.orbit time{font-variant-numeric:tabular-nums}
+dialog:has(#hub){scrollbar-width:thin;scrollbar-color:#746f91 transparent;color-scheme:dark}
+.orbit .wide{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}

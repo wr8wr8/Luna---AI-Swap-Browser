@@ -22,7 +22,8 @@ function applyGlass(a,preview,tabs,active,current){
   models=tabs
   if(current&&current!==active)sound()
 }
-bar.bounds(({x,y})=>{
+bar.bounds(({x,y,right})=>{
+  document.body.style.setProperty('--companion-left',(x+right)+'px')
   document.body.classList.toggle('side',x>0)
   document.body.classList.toggle('rail',x===52)
   document.body.classList.toggle('folded',y===5)
@@ -56,7 +57,7 @@ bar.thumbnail((id,src)=>{
   thumb.src=src
   thumb.hidden=false
 })
-const commands=[['Пароли · Luna Vault','vault'],['Приватный поиск','privateSearch'],['Отчёт о защите','audit'],['Управление cookies','cookies'],
+const commands=[['Блокнот и промпты','notebook'],['ChatGPT рядом','assistant'],['Пересказать страницу','summary'],['Закрепить чат','pinChat'],['Пароли · Luna Vault','vault'],['Приватный поиск','privateSearch'],['Отчёт о защите','audit'],['Управление cookies','cookies'],
   ['История','history'],['Загрузки','downloads'],['Задачи','tasks'],['Режим чтения','reader'],
   ['Снимок страницы','full'],['Снимок видимой области','visible'],['Видео поверх окон','pip'],
   ['Новая вкладка','new'],['Найти на странице','find'],['Открыть ChatGPT','gpt'],

@@ -1,4 +1,4 @@
-## Luna 0.8.0 Vault • Embedded browser beta
+## Luna 0.9.0 Intelligence • Embedded browser beta
 
 **Windows x64 · Intel Mac · Apple Silicon · Portable**
 

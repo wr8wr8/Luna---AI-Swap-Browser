@@ -184,3 +184,26 @@ test('Vault requires exact HTTPS origin, locks, persists and restores only authe
  assert(!two.describe().rows.length)
  one.lock();two.lock()
 })
+test('GPT reset alerts require evidence; history is opt in and counts last daily reading',()=>{
+ const {recordLimit,dailyLimit,counter}=require('./ui/quota')
+ const profile={}
+ const time=Date.now()
+ const value={short:0,week:87,time}
+ assert.deepEqual(recordLimit(profile,value),[])
+ assert.equal(profile.samples,undefined)
+ profile.archive=true
+ assert.deepEqual(recordLimit(profile,{...value,short:99,time:time+10}),['short'])
+ recordLimit(profile,{...value,time:time+20})
+ assert.equal(dailyLimit(profile,7,time+20)[0][1].short,0)
+ assert.equal(counter(time+86399000,time),'23:59:59')
+ assert.equal(counter(time,time),'Ждём данных')
+})
+test('Pins are limited to HTTPS ChatGPT conversations',()=>{
+ const {chatAddress,saveItem}=require('./desktop/assistant')
+ const lib=library('',{id:'x'},true)
+ assert(!chatAddress('https://chatgpt.com.evil.example/c/abc'))
+ assert(!chatAddress('https://chatgpt.com/'))
+ assert.throws(()=>saveItem(lib,{kind:'chat',text:'file:///etc/hosts'}))
+ saveItem(lib,{kind:'chat',text:'https://chatgpt.com/c/abc-123',title:'Demo'})
+ assert.equal(lib.read('items')[0].title,'Demo')
+})
