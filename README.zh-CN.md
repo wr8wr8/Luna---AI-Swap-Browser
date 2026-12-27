@@ -10,6 +10,8 @@
 同时登录工作、个人和测试账号。Luna 为每个 Chromium 配置文件打开独立窗口，分别保存 Cookie、历史记录和扩展。
 </div>
 
+> [**Luna 0.4 Portable** · 试用内置浏览器测试版 · 独立代理与临时会话](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
+
 ## 下载
 
 | 平台 | 处理器 | 便携版 |

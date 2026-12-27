@@ -1,3 +1,5 @@
+> [Luna 0.4 Portable · embedded browser archive](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
+
 ## Luna 0.9.0 Intelligence • Embedded browser beta
 
 **Windows x64 · Intel Mac · Apple Silicon · Portable**
