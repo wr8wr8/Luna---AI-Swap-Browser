@@ -16,4 +16,4 @@ jobs:
         with:
           node-version: 24
       - run: npm install --prefix "$env:RUNNER_TEMP\luna-test" --no-audit --no-fund electron@42.11.18
-      - run: '& "$env:RUNNER_TEMP\luna-test\node_modules\electron\dist\electron.exe" tests/update-live.cjs'
+      - run: node "$env:RUNNER_TEMP\luna-test\node_modules\electron\cli.js" tests/update-live.cjs
