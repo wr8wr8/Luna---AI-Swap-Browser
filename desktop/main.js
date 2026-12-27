@@ -235,7 +235,9 @@ async function openProfile(p){
       return tabs.filter(t=>t.space===active?.space && (!folded.has(t.group)||t===active))
     }
     const previewEnabled=appearance.preview&&!n.privateMode&&!appearance.focus
+    let cropImage
     function showPanel(kind, payload) {
+      if(kind!=='area')cropImage=null
       if(kind!=='vault')secrets.hide()
       panel=!!kind
       if(active)active.view.setVisible(!panel)
@@ -250,7 +252,7 @@ async function openProfile(p){
     const notify=msg=>{if(!w.isDestroyed())w.webContents.send('notice',msg)}
     const lib=library(root,p,n.privateMode,protection)
     const secrets=setupVault(path.join(root,id+'.vault.json'),w,()=>active,showPanel,notify,n.privateMode)
-    const files=downloads(ses,lib,notify)
+    const files=p.agent?{list:()=>[],clear(){},close(){},change(){}}:downloads(ses,lib,notify)
     if(p.agent)ses.on('will-download',event=>event.preventDefault())
     const restore=n.privateMode||p.start!=='restore'?[]:lib.read('session').filter(x=>valid(x.url))
     let marks=bookmarks(lib.read('bookmarks'))
@@ -668,7 +670,7 @@ async function openProfile(p){
             {label:'Восстановить вкладку',enabled:!!closed.length,click:()=>tab(closed.pop())},
             entry('Найти на странице','find'),entry('Закладки','marks'),
             entry('Пароли · Luna Vault','vault'),entry('История','history'),entry('Загрузки','downloads'),entry('Диспетчер задач','tasks'),
-            {label:'Страница',submenu:[entry('Режим чтения','reader'),entry('Видео поверх окон','pip'),entry('Снимок видимой области','visible'),entry('Снимок всей страницы','full')]},
+            {label:'Страница',submenu:[entry('Режим чтения','reader'),entry('Видео поверх окон','pip'),entry('Снимок области','area'),entry('Снимок видимой области','visible'),entry('Снимок всей страницы','full')]},
             {label:'GPT и блокнот',submenu:[entry('Блокнот и промпты','notebook'),entry('ChatGPT справа','assistant'),entry('Два чата рядом','compare'),entry('Пересказать страницу…','summary'),entry('Закрепить чат','pinChat')]},
             {type:'separator'},entry('ChatGPT','gpt'),entry('Лимиты GPT','usage'),
             {type:'separator'},entry('Все профили','home'),entry('Настройки','settings')
@@ -718,6 +720,21 @@ async function openProfile(p){
           if(v==='downloads')files.clear()
           if(v==='history')lib.save('history',[])
           return manager(v)
+        case "area":
+          return active.capturePage().then(image=>{
+            if(closing||image.isEmpty())return
+            cropImage=image
+            showPanel('area',image.toDataURL())
+          })
+        case "crop":{
+          if(!cropImage||!Array.isArray(v)||v.length!==4||!v.every(x=>Number.isFinite(x)&&x>=0&&x<=1))return
+          const {width,height}=cropImage.getSize()
+          const [x,y,dx,dy]=v.map((q,i)=>Math.floor(q*(i%2?height:width)))
+          if(dx<1||dy<1||x+dx>width||y+dy>height)return
+          const bytes=cropImage.crop({x,y,width:dx,height:dy}).toPNG()
+          showPanel(null)
+          return dialog.showSaveDialog(w,{defaultPath:'Luna.png',filters:[{name:'PNG',extensions:['png']}]}).then(({filePath})=>filePath&&fs.promises.writeFile(filePath,bytes))
+        }
         case "full":case "visible":case "reader":case "pip":
           return pageTool(w,active,a,showPanel).catch(()=>notify('Действие недоступно на этой странице'))
         case "find":w.webContents.focus();w.webContents.send("find");break

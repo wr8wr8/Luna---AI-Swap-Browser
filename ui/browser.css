@@ -103,3 +103,5 @@ body.side.mac nav{padding-left:84px;app-region:drag}
 #panel textarea{margin:12px 0;width:100%;min-height:145px;background:#0003;border:1px solid #fff3;border-radius:12px;color:inherit;font:inherit;line-height:1.55;padding:14px;resize:vertical;user-select:text}
 body.agent{--accent:#ffcb86}
 body.agent nav:before{content:'MCP';color:#ffcb86;font-size:11px;letter-spacing:1px;font-weight:700;padding:0 6px}
+#panel section:has(canvas){width:94vw}
+#panel canvas{display:block;max-height:68vh;max-width:100%;margin:auto;cursor:crosshair;touch-action:none}

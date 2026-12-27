@@ -1,9 +1,21 @@
-## Luna Intelligence · 0.9.0 beta 1
+## Luna 1.0 beta 1
 
-GPT Hub сохраняет планеты и шкалы. Добавлены обратный отсчёт, уведомления при подтверждённом восстановлении, история замеров за 7 и 30 дней по выбору, ссылки на закреплённые чаты, два чата рядом и блокнот профиля. Источник лимитов — chatgpt.com/codex/settings/usage. Для работы нужен вход и доступные значения. Другие лимиты чата могут отличаться.
+| Choose | Package | Capabilities |
+| --- | --- | --- |
+| Full desktop | Luna-…-Portable | Chromium, isolated profiles, GPT meters, extensions, optional vault, agent windows and MCP executable |
+| Native reader | LunaLite-… | Text and links from static HTTPS pages without JavaScript or web login |
+| Agent CLI | LunaMCP-… | Rust MCP server over stdio, static mode or connection to a dedicated desktop window |
 
-Notes and prompts are local plain text. Review the text before sending it to the ChatGPT site as a draft. Luna does not press Send. Summary and translation prepare prompts for manual submission. The web integration was checked with a test fixture, not a signed-in account. Models are selected in the chat UI.
+Choose mac-arm64 for Apple Silicon, mac-x64 for Intel Mac or windows-x64 for Windows. Unpack to a writable directory and keep the companion executable beside the full app. Close Luna before backing up Data. Back up before enabling master protection. No automatic migration to older versions. The full desktop exceeds 100 MB RAM.
 
-新增 GPT 面板、分屏聊天、笔记和提示词。配额来自用量页面。提交之前请检查草稿。
+[Agent setup](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.1/docs/MCP.md) · [Measurements](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.1/docs/performance.ru.md)
 
-Extract to a writable directory. Back up Data before upgrading. Windows unsigned. macOS ad hoc signing only, no notarization. Gatekeeper can block launch. Apple Silicon binaries verified by architecture and signature only.
+**Русский**
+
+Для обычной работы и отдельного окна для ИИ скачайте Luna Portable. Откройте MCP, укажите сайты и скопируйте конфигурацию в клиент. Секрет сеанса нельзя публиковать. Luna Lite — отдельный режим чтения. Luna MCP без окон читает статические страницы. Данные GPT ограничены показаниями chatgpt.com/codex/settings/usage. Шифрование Luna не охватывает хранилища сайтов и скачанные файлы.
+
+**简体中文**
+
+完整浏览器包含独立的智能体窗口和 MCP 程序。Lite 是原生静态阅读器，不支持 JavaScript 或网页登录。升级前请先备份 Data。不要公开会话密钥。
+
+**Security** · Experimental. Windows builds unsigned. macOS ad hoc signed, not notarized. The OS may block launch. No guarantee of anonymity. Do not share the Data folder or MCP session credentials. Avoid sensitive accounts in agent profiles. Web integration tested against local fixtures, not a live GPT account. Apple Silicon binaries cross-compiled and checked on Intel.

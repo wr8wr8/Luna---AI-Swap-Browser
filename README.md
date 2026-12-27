@@ -1,38 +1,34 @@
-> [Luna 0.4 Portable · embedded browser archive](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
+<p align="center"><img src="docs/luna.svg" width="72" alt="Luna"></p>
 
-## Luna 0.9.0 Intelligence • Embedded browser beta
+# Luna · 1.0 beta
 
-**Windows x64 · Intel Mac · Apple Silicon · Portable**
+[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases)
 
-Open each profile in a Luna window with its own address bar, tabs, bookmarks and search. Rust manages local settings and ZIP imports. Electron embeds Chromium without a separate Chromium browser window. No installer or automatic updater.
+Portable workspaces for people and AI agents
 
-**Русский**
+## Download the ZIP for your platform
 
-1. Распакуйте весь ZIP в отдельную папку с правом записи. На Mac переместите распакованную папку в «Документы». Запустите Luna. Оставьте старую папку Data на месте. Эта бета использует отдельное хранилище, без импорта аккаунтов и паролей 0.3.
-2. Откройте «···» на карточке → «Сеть и приватность». Введите адрес прокси вида `http://host:port`, `https://host:port` или `socks5://host:port`. Только без авторизации. Пустое поле использует системную сеть. Сохраните изменения и заново откройте профиль.
-3. Для временного сеанса включите «Не сохранять сеанс после закрытия». Расширения ZIP не загружаются. Настройки и скачанные файлы остаются. Адрес прокси сохраняется в Data/settings.json. Прокси действует на веб-запросы профиля, не на весь компьютер.
-4. Ctrl / ⌘ + T, W, Shift + T, L, K, D и F управляют вкладками, адресной строкой, поиском, закладками и поиском на странице.
+| Platform | Luna | Luna Lite | MCP |
+| --- | --- | --- | --- |
+| <img src="docs/mac.svg" width="15"> macOS Apple Silicon | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/Luna-v1.0.0-beta.1-Portable-mac-arm64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaLite-v1.0.0-beta.1-mac-arm64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaMCP-v1.0.0-beta.1-mac-arm64.zip) |
+| <img src="docs/mac.svg" width="15"> macOS Intel | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/Luna-v1.0.0-beta.1-Portable-mac-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaLite-v1.0.0-beta.1-mac-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaMCP-v1.0.0-beta.1-mac-x64.zip) |
+| <img src="docs/windows.svg" width="15"> Windows x64 | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/Luna-v1.0.0-beta.1-Portable-windows-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaLite-v1.0.0-beta.1-windows-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaMCP-v1.0.0-beta.1-windows-x64.zip) |
 
-**简体中文**
+![Luna profiles](docs/Luna-home.png)
 
-请解压到独立的可写目录。每个配置文件都有独立的窗口、标签页和网络设置。点击配置文件的「···」，在网络与隐私设置中输入无需身份验证的 HTTP、HTTPS 或 SOCKS5 代理地址。保存后重新打开配置文件。此测试版不迁移旧版密码或会话。
+**Luna** runs Chromium in isolated profile windows with planet avatars, optional usage meters, workspaces, split view and a local vault. Run a second, temporary profile for an MCP client while keeping your own tabs separate. The full package includes the MCP executable.
 
-### Limitations / Ограничения
+**Luna Lite** is a native text reader for static HTTPS documents. No JavaScript, cookies, extensions or account login. **Luna MCP** runs without a window in static mode or connects to an agent window granted by Luna. See the [MCP guide](docs/MCP.md) for client setup.
 
-- Experimental, not notarized. macOS Gatekeeper, Keychain and Windows may still prompt. Do not disable OS security.
-- Нет подписанного Apple Developer ID и нотариализации. Система может запросить подтверждение или заблокировать загрузку. Пароли в этой версии не сохраняются. Используйте тестовые аккаунты.
-- Partial Manifest V3 support. Vault stores manually added passwords only. No Chrome Web Store installation or guaranteed anonymity. GPT reading depends on the signed-in page. Interface language is Russian.
-- [Classic Chromium builds](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.1)
+### Start
 
-![Luna embedded tabs](docs/Luna04.png)
+Extract the entire archive to a writable folder. Keep the companion executable beside the app. Before upgrading, close Luna and back up the entire Data folder. Do not copy data between active instances. The optional master password protects Luna metadata, not Chromium site storage or downloaded files. Keep a backup before enabling it. Losing your master password can prevent access to protected data.
 
-![Network settings with a local test proxy](docs/network04.png)
+This is a pre-release. macOS packages use ad hoc signing without notarization. Windows builds are unsigned. The OS may block launch. The full browser uses significantly more than 100 MB. The Lite and MCP builds have different capabilities. [Memory measurements](docs/performance.ru.md)
 
-### Development
+### Build and test
 
-The embedded preview uses the Rust executable for profile storage, proxy validation and ZIP extraction. Electron 42 provides Chromium WebContentsView sessions and the embedded browser UI. The UI is local. The classic launcher and its full Chromium extension support remain available on main.
-
-Use Rust 1.90+, Node 24 and Electron 42.11.18. For development on macOS and Linux run
+Rust 1.90+, Node 24, Electron 42.11.18. Portable packaging and smoke tests are in [GitHub Actions](.github/workflows/interface.yml).
 
 ```sh
 cargo build --release --locked
@@ -41,6 +37,6 @@ node --test test.cjs
 npx --yes electron@42.11.18 desktop
 ```
 
-On Windows set LUNA_CORE to the absolute path of target/release/luna.exe before launching. The release packaging steps are in [.github/workflows/embedded.yml](.github/workflows/embedded.yml). The older package.py and classic workflows are not used in this build.
+[Older embedded browser preview](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
 
-Only use test accounts. The default profile can store cookies. The optional temporary mode uses a new memory partition on every launch. The browser still stores settings and downloaded files. The tracker list covers twelve domains. Blocking third-party cookie headers uses hostname comparison and can affect sign-in. WebRTC restrictions are not an anonymity guarantee.
+![Agent profiles](docs/Luna-agents.png)

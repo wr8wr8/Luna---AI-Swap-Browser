@@ -1,60 +1,33 @@
-<div align="center">
-<img src="docs/luna.svg" width="84" alt="Luna">
+<p align="center"><img src="docs/luna.svg" width="72" alt="Luna"></p>
 
-# Luna · AI Swap Browser
+# Luna · 1.0 beta
 
-[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [Releases](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases)
 
-![Portable](https://img.shields.io/badge/Portable-v0.3.0-afa2ff?style=flat-square) ![Rust](https://img.shields.io/badge/Rust-1.90-d99674?style=flat-square&logo=rust) ![Chromium](https://img.shields.io/badge/Chromium-162-5389dc?style=flat-square&logo=googlechrome&logoColor=white)
+Профили для вас и ИИ-агентов
 
-Работайте с личным, рабочим и тестовым аккаунтами одновременно. Luna открывает каждый профиль Chromium в отдельном окне со своими cookies, историей и расширениями.
-</div>
+## Скачать portable ZIP
 
-> [**Luna 0.4 Portable** · Бета встроенного браузера · Прокси и временные сеансы для каждого профиля](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
+| Platform | Luna | Luna Lite | MCP |
+| --- | --- | --- | --- |
+| <img src="docs/mac.svg" width="15"> macOS Apple Silicon | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/Luna-v1.0.0-beta.1-Portable-mac-arm64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaLite-v1.0.0-beta.1-mac-arm64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaMCP-v1.0.0-beta.1-mac-arm64.zip) |
+| <img src="docs/mac.svg" width="15"> macOS Intel | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/Luna-v1.0.0-beta.1-Portable-mac-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaLite-v1.0.0-beta.1-mac-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaMCP-v1.0.0-beta.1-mac-x64.zip) |
+| <img src="docs/windows.svg" width="15"> Windows x64 | [Chromium](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/Luna-v1.0.0-beta.1-Portable-windows-x64.zip) | [Lite](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaLite-v1.0.0-beta.1-windows-x64.zip) | [stdio](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v1.0.0-beta.1/LunaMCP-v1.0.0-beta.1-windows-x64.zip) |
 
-## Загрузки
+![Luna profiles](docs/Luna-home.png)
 
-| Система | Процессор | Портативная сборка |
-|---|---|---|
-| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/windows.svg) Windows | Intel / AMD · x64 | [Скачать ZIP · 342 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/Luna-0.3-Portable-windows-x64.zip) |
-| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/mac.svg) macOS | Apple Silicon · ARM64 | [Скачать ZIP · 170 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.1/Luna-0.3.1-Portable-mac-arm64.zip) |
-| ![](https://github.com/wr8wr8/Luna---AI-Swap-Browser/raw/main/docs/mac.svg) macOS | Intel · x64 | [Скачать ZIP · 199 MiB](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/Luna-0.3-Portable-mac-intel.zip) |
+**Luna** — браузер на Chromium с профилями, планетами, шкалами GPT, разделённым окном, рабочими пространствами, локальными паролями и отдельным режимом для агентов. В полном архиве уже есть сервер MCP.
 
-[Apple Silicon · 0.3.1](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.1) · [SHA-256 (0.3.0)](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/v0.3.0/SHA256SUMS.txt) · [v0.3.0](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.3.0)
+**Luna Lite** — отдельное приложение для чтения текста и ссылок с HTTPS-страниц. Работает без JavaScript, cookies, расширений и авторизации. **Luna MCP** работает самостоятельно со статическими страницами или в отдельном интерактивном профиле Luna. [Инструкция для Codex и Claude](docs/MCP.md)
 
-> Тестовые сборки без доверенной подписи и автообновления. Используйте тестовые аккаунты. Версия 0.3.1 для Apple Silicon прошла проверку запуска на macOS 15. Gatekeeper может заблокировать загрузку.
+### Начало работы
 
-Распакуйте архив целиком в папку с правом записи. Запустите **Luna.exe** или **Luna.app**. Выберите профиль. В окне выбора нажмите **Ctrl / ⌘ + K**, чтобы найти вкладку или выполнить поиск в интернете.
+1. Распакуйте весь ZIP в отдельную папку с правом записи. Не отделяйте приложение от luna-mcp. Перед обновлением полностью закройте Luna и сохраните резервную копию Data.
+2. Выберите профиль. В настройках профиля доступны прокси и фильтры. Настройки оформления применятся после перезапуска профиля.
+3. Для подключения GPT включите проверку, откройте профиль и войдите в ChatGPT. Источник — страница chatgpt.com/codex/settings/usage. Шкалы относятся только к показаниям этой страницы. Пока значений нет, видны прочерки.
+4. Для агента откройте MCP и укажите разрешённые HTTPS-сайты. По умолчанию клики и ввод запрещены. Не показывайте агенту конфиденциальные данные.
+5. Мастер-пароль в разделе «Локальные данные» шифрует настройки и записи Luna. Cookies, хранилища сайтов и скачанные файлы в него не входят. Сделайте копию перед включением. Пароль нельзя сбросить.
 
-![Luna](docs/01-home.png)
+Это бета. Нет нотариального заверения Apple и цифровой подписи Windows. ОС может заблокировать запуск. Полная версия превышает 100 МБ ОЗУ. [Измерения и методика](docs/performance.ru.md) · [Предыдущая версия](https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/tag/v0.4.0-beta.1)
 
-## Что добавляет Luna
-
-| Задача | Обычный Chromium | Luna |
-| --- | --- | --- |
-| Смена аккаунта | Выбор профиля браузера | Единый поиск по профилям и вкладкам |
-| Расширения | Установка в каждом профиле | Набор доверенных ZIP расширений Manifest V3 для новых профилей |
-| Лимиты GPT | Просмотр на странице использования | Остатки и время сброса на карточках по желанию |
-| Перенос | Данные в каталоге пользователя ОС | Папка Data рядом с приложением |
-
-| Новая вкладка | Настройки |
-|---|---|
-| ![Luna](docs/Luna-newtab.png) | ![Luna](docs/Luna-settings.png) |
-
-## Приватность и перенос
-
-Перед переносом закройте все окна. Никогда не публикуйте **Data/**. Пароли и cookies могут быть привязаны к учётной записи ОС. Профили разделяют сеансы сайтов, но открыть их может любой с доступом к Luna.
-
-Встроенное расширение отвечает за новую вкладку, поиск, выгрузку вкладок и проверку GPT. У него широкий доступ к сайтам. Если включить проверку, расширение читает [страницу GPT](https://chatgpt.com/codex/settings/usage) каждые пять минут, пока профиль открыт. Чтение данных реального аккаунта пока не проверено.
-
-## Сборка и тесты
-
-Нужны Rust 1.90 и Node.js 22+. Перед запуском укажите в `LUNA_ENGINE` абсолютный путь к исполняемому файлу Chromium.
-
-```sh
-cargo test --release --locked
-node --test test.cjs
-cargo run --release --locked
-```
-
-[Руководство на русском](docs/guide.ru.md) · [Chromium](CHROMIUM-LICENSE.txt) · [Manrope](ui/font-license.txt) · [Lucide](ui/icons-license.txt)
+![Agent profiles](docs/Luna-agents.png)

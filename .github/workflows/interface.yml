@@ -2,7 +2,7 @@ name: Portable beta
 on:
   push:
     tags: ['v0.*-beta.*','v1.*-beta.*']
-    branches: ['luna-next']
+    branches: [verify-portable]
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,7 @@ jobs:
           set -eu
           rustup target add ${{ matrix.target }}
           cargo test --release --locked
-          node --test test.cjs
+          node --test test.cjs tests/agent.cjs
           cargo build --release --locked --target ${{ matrix.target }}
           cp target/${{ matrix.target }}/release/luna${{ matrix.suffix }} luna-core${{ matrix.suffix }}
           cp target/${{ matrix.target }}/release/luna-mcp${{ matrix.suffix }} luna-mcp${{ matrix.suffix }}

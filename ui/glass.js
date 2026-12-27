@@ -57,7 +57,7 @@ bar.thumbnail((id,src)=>{
   thumb.src=src
   thumb.hidden=false
 })
-const commands=[['Блокнот и промпты','notebook'],['ChatGPT рядом','assistant'],['Пересказать страницу','summary'],['Закрепить чат','pinChat'],['Пароли · Luna Vault','vault'],['Приватный поиск','privateSearch'],['Отчёт о защите','audit'],['Управление cookies','cookies'],
+const commands=[['Снимок области','area'],['Блокнот и промпты','notebook'],['ChatGPT рядом','assistant'],['Пересказать страницу','summary'],['Закрепить чат','pinChat'],['Пароли · Luna Vault','vault'],['Приватный поиск','privateSearch'],['Отчёт о защите','audit'],['Управление cookies','cookies'],
   ['История','history'],['Загрузки','downloads'],['Задачи','tasks'],['Режим чтения','reader'],
   ['Снимок страницы','full'],['Снимок видимой области','visible'],['Видео поверх окон','pip'],
   ['Новая вкладка','new'],['Найти на странице','find'],['Открыть ChatGPT','gpt'],
@@ -93,6 +93,7 @@ bar.panel((kind,data)=>{
   content.replaceChildren()
   content.onkeydown=null
   if(libraryPanel(kind,data)||!kind)return
+  if(kind==='area')return areaEditor(data)
   if(kind==='commands')return palette()
   if(kind==='error'){
     const title=document.createElement('h2'),detail=document.createElement('p')
