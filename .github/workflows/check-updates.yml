@@ -1,0 +1,19 @@
+name: GitHub update integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [luna-next]
+    paths: ['desktop/updates.js', 'tests/update-live.cjs', '.github/workflows/check-updates.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --prefix "$env:RUNNER_TEMP\luna-test" --no-audit --no-fund electron@42.11.18
+      - run: '& "$env:RUNNER_TEMP\luna-test\node_modules\electron\dist\electron.exe" tests/update-live.cjs'
