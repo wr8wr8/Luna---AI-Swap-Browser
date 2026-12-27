@@ -413,3 +413,8 @@ dialog:has(#hub){width:min(640px,94vw);scrollbar-width:thin}
 .orbit time{font-variant-numeric:tabular-nums}
 dialog:has(#hub){scrollbar-width:thin;scrollbar-color:#746f91 transparent;color-scheme:dark}
 .orbit .wide{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+dialog:has(#agentList){width:min(630px,94vw);color-scheme:dark;scrollbar-width:thin}
+#agentList button{padding:7px 10px;margin:6px 6px 0 0;font-size:12px}
+#agentList small{margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:850px){header nav button span{display:none}}
+#protect[hidden]{display:none}

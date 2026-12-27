@@ -382,5 +382,5 @@ async function refresh(){
  state=await api('state')||initial
  save()
  await refresh()
- setInterval(refresh,2600);setInterval(redraw,15000);setInterval(()=>{if(!dialog.open&&state.profiles.some(p=>p.last))render()},60000)
+ setInterval(()=>{if(!document.hidden||state.profiles.some(p=>p.poll))refresh()},4800);setInterval(redraw,15000);setInterval(()=>{if(!dialog.open&&state.profiles.some(p=>p.last))render()},60000)
 })()

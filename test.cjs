@@ -207,3 +207,37 @@ test('Pins are limited to HTTPS ChatGPT conversations',()=>{
  saveItem(lib,{kind:'chat',text:'https://chatgpt.com/c/abc-123',title:'Demo'})
  assert.equal(lib.read('items')[0].title,'Demo')
 })
+test('Master protection migrates library data, leaves downloads alone, and requires the passphrase',async()=>{
+ const root=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'luna-protection-'))
+ const pass='Local demonstration password'
+ const {protection}=require('./desktop/protection')
+ const secure=protection(root)
+ const p={id:'a'.repeat(32)}
+ fs.writeFileSync(root+'/settings.json',JSON.stringify({name:'Luna test'}))
+ fs.writeFileSync(root+'/download.txt','public')
+ library(root,p,false).save('items',[{text:'hidden content'}])
+ await secure.unlock(pass,true)
+ assert(!fs.readFileSync(root+'/settings.json').includes('Luna test'))
+ assert.equal(fs.readFileSync(root+'/download.txt','utf8'),'public')
+ const again=protection(root)
+ await assert.rejects(again.unlock('a different passphrase'))
+ await again.unlock(pass)
+ assert.equal(again.read(root+'/settings.json').name,'Luna test')
+ assert.equal(library(root,p,false,again).read('items')[0].text,'hidden content')
+})
+test('MCP origin policy requires exact HTTPS origins; edit tools are opt-in',()=>{
+ const {scope,tools}=require('./desktop/agent')
+ const origins=['https://a.example']
+ assert(scope('https://a.example/news',origins))
+ for(const url of ['https://a.example.evil.org','https://a.example@evil.org','file:///etc/hosts','http://a.example'])assert(!scope(url,origins))
+ assert(!tools(false).some(x=>x.name==='fill'||x.name==='click'))
+ assert(tools(true).some(x=>x.name==='fill'))
+})
+test('Dormant tabs retain navigation state without a renderer',()=>{
+ const {dormant}=require('./desktop/dormant')
+ const t=dormant({url:'https://test.example/path',space:2,pinned:true,muted:true})
+ assert.equal(t.getOSProcessId(),-1)
+ assert.equal(t.sleeping,'https://test.example/path')
+ assert.equal(t.space,2)
+ assert(t.isAudioMuted())
+})

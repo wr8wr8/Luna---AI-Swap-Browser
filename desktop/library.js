@@ -14,16 +14,16 @@ function bookmarks(rows){
     seen.add(x.url);return true
   }).map(x=>({url:x.url,title:String(x.title||x.url).slice(0,180),folder:String(x.folder||'').slice(0,80)}))
 }
-function library(root,p,privateMode){
+function library(root,p,privateMode,protection){
   const file=key=>path.join(root,p.id+'.'+key+'.json')
   const cache={}
   function read(key){
     if(cache[key])return cache[key]
     if(!privateMode&&fs.existsSync(file(key))){
       try{
-        const list=JSON.parse(fs.readFileSync(file(key),'utf8'))
+        const list=protection?.enabled()?protection.read(file(key)):JSON.parse(fs.readFileSync(file(key),'utf8'))
         if(Array.isArray(list))return cache[key]=list
-      }catch{}
+      }catch(error){if(protection?.enabled())throw error}
     }
     return cache[key]=[]
   }
@@ -31,6 +31,7 @@ function library(root,p,privateMode){
     cache[key]=rows
     if(privateMode)return
     const name=file(key)
+    if(protection?.enabled())return protection.write(name,rows)
     fs.writeFileSync(name+'.tmp',JSON.stringify(rows),{mode:0o600})
     fs.renameSync(name+'.tmp',name)
   }

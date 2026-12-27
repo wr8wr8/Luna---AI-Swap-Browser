@@ -1,3 +1,6 @@
+const {freeze,dormant}=require('./dormant')
+const {connectAgent,originOf,scope}=require('./agent')
+const agents=new Map()
 const {chatAddress,saveItem,draft}=require('./assistant')
 const {setupVault}=require('./secrets')
 const {dnsSettings,report,guardPreferences}=require('./shield')
@@ -47,10 +50,26 @@ try{
  dialog.showErrorBox('Luna','Переместите распакованную папку Luna в «Документы». Для Data нужен доступ на запись.')
  app.exit(1)
 }
+const protection=require('./protection').protection(root)
+const access=require('./unlock').access(protection,ui,preload)
+const settingsFile=path.join(root,'settings.json')
+async function settings(){
+  if(protection.enabled())return fs.existsSync(settingsFile)?protection.read(settingsFile):null
+  return core('state')
+}
+let encrypting=false
 if(!app.requestSingleInstanceLock())app.quit()
 app.on('second-instance',()=>home?.focus())
 app.whenReady().then(async()=>{
- const dns=dnsSettings((await core('state').catch(()=>null))?.dns)
+ if(protection.enabled())await access.lock()
+ access.install()
+ let prefs
+ try{prefs=await settings()}catch{
+   dialog.showErrorBox('Luna','Не удалось прочитать настройки. Проверьте копию Data. Файлы не перезаписаны.')
+   return app.quit()
+ }
+ access.configure(prefs)
+ const dns=dnsSettings(prefs?.dns)
  if(dns)app.configureHostResolver(dns)
  Menu.setApplicationMenu(mac?Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'windowMenu'}]):null)
  home=shell({width:1280,height:890,minWidth:650,minHeight:550,title:'Luna'})
@@ -78,11 +97,49 @@ app.whenReady().then(async()=>{
 })
 ipcMain.handle('luna',async(e,op,v)=>{
  if(e.sender!==home.webContents||e.senderFrame!==home.webContents.mainFrame)throw Error('Forbidden')
- if(['save','state','zip','proxy'].includes(op))return core(op,v)
+ if(access.locked){if(op==='status')return live;throw Error('Luna заблокирована')}
+ if(op==='lock'){access.lock();return true}
+ if(op==='protected')return protection.enabled()
+ if(op==='protect'){
+   if(encrypting||windows.size||busy.size)throw Error('Сначала закройте окна профилей')
+   encrypting=true
+   try{await protection.unlock(v,true);return true}finally{encrypting=false}
+ }
+ if(encrypting)throw Error('Дождитесь окончания шифрования')
+ if(op==='save'){
+   access.configure(v)
+   if(protection.enabled()){
+     for(const p of v.profiles)ident(p.id)
+     protection.write(settingsFile,v)
+     return true
+   }
+   return core(op,v)
+ }
+ if(op==='state')return settings()
+ if(['zip','proxy'].includes(op))return core(op,v)
  if(op==='status')return live
+ if(op==='agents')return [...agents].map(([id,a])=>({id,name:a.name,origins:a.origins,edit:a.edit,paused:a.paused,...a.server.stats()}))
+ if(op==='agentStart'){
+   const origins=[...new Set(String(v.origins).split(/[,\s]+/).filter(Boolean).map(originOf))]
+   if(!origins.length||origins.length>16)throw Error('Выберите от 1 до 16 сайтов')
+   const id=require('node:crypto').randomUUID()
+   const name='MCP · '+String(v.label||'Agent').slice(0,30)
+   const agent={name,origins,edit:v.edit===true,paused:false}
+   await openProfile({id,name,avatar:8,device:3,except:[],ext:[],basic:true,privacy:true,net:{privateMode:true,popups:true,media:true,local:true,secure:true,clipboard:true},agent,route:'site',site:origins[0]+'/'})
+   const command=app.isPackaged?path.join(bin,mac?'../../../luna-mcp':'luna-mcp.exe'):path.join(path.dirname(exe),'luna-mcp')
+   return {id,command,session:agent.server.session}
+ }
+ if(op==='agentPause'||op==='agentStop'||op==='agentFocus'){
+   const agent=agents.get(v)
+   if(!agent)return
+   if(op==='agentPause')agent.paused=!agent.paused
+   if(op==='agentStop'){agent.server.stop();windows.get(v)?.w.close()}
+   if(op==='agentFocus')windows.get(v)?.w.focus()
+   return true
+ }
  if(op==='pins'){
    const id=ident(v)
-   const rows=library(root,{id},false).read('items')
+   const rows=library(root,{id},false,protection).read('items')
    return rows.filter(x=>x.kind==='chat'&&chatAddress(x.text)).map(x=>({url:x.text,title:x.title}))
  }
  if(op==='limitNotice'){
@@ -110,7 +167,7 @@ ipcMain.handle('luna',async(e,op,v)=>{
   }
   return true
  }
- if(op==='open')return openProfile(v)
+ if(op==='open'&&!agents.has(v.id))return openProfile({...v,agent:null})
  throw Error('Unsupported request')
 })
 function web(u){try{return ['http:','https:'].includes(new URL(u).protocol)}catch{return false}}
@@ -156,7 +213,7 @@ async function openProfile(p){
     function split(t){
       if(!t||t===active||t.isDestroyed())return
       unsplit()
-      if(t.sleeping){const url=t.sleeping;t.sleeping=null;load(t,url)}
+      t=wake(t)
       companion=t
       w.contentView.addChildView(t.view)
       size();update()
@@ -191,9 +248,10 @@ async function openProfile(p){
     const tabs = [],
       state = (live[id] = { open: true, protection:n.privateMode?"private":n.tracking?"on":"off" });
     const notify=msg=>{if(!w.isDestroyed())w.webContents.send('notice',msg)}
-    const lib=library(root,p,n.privateMode)
+    const lib=library(root,p,n.privateMode,protection)
     const secrets=setupVault(path.join(root,id+'.vault.json'),w,()=>active,showPanel,notify,n.privateMode)
     const files=downloads(ses,lib,notify)
+    if(p.agent)ses.on('will-download',event=>event.preventDefault())
     const restore=n.privateMode||p.start!=='restore'?[]:lib.read('session').filter(x=>valid(x.url))
     let marks=bookmarks(lib.read('bookmarks'))
     let snapshotTimer
@@ -230,7 +288,7 @@ async function openProfile(p){
       w.webContents.send("tabs", {
         marked:marks.some(m=>m.url===active?.getURL()),proxy:!!p.proxy,privateMode:n.privateMode,
         splitHost:companion?(web(companion.getURL())?new URL(companion.getURL()).origin:'Luna'):'',
-        name: p.name, mac, appearance, previewEnabled, zen, revealed, engine:p.engine || 'DuckDuckGo',
+        agent:!!p.agent,name: p.name, mac, appearance, previewEnabled, zen, revealed, engine:p.engine || 'DuckDuckGo',
         avatar: p.photo || 'p'+(p.avatar || 0)+'.png',
         tracking: !!n.tracking,
         back: active?.navigationHistory.canGoBack(),
@@ -259,6 +317,13 @@ async function openProfile(p){
       if(mac)w.setWindowButtonVisibility(bounds.y>5)
       w.webContents.send('bounds',{...bounds,right:companion?page.width+1:0})
     }
+    function wake(t){
+      if(!t.sleeping)return t
+      const index=tabs.indexOf(t)
+      if(index<0)return t
+      const fresh=tab(t.sleeping,t)
+      return fresh
+    }
     function select(t) {
       if (!t) return;
       if(panel)showPanel(null)
@@ -271,8 +336,8 @@ async function openProfile(p){
         }).catch(()=>{})
       }
       if (active) {active.lastSeen=Date.now();w.contentView.removeChildView(active.view)}
-      active = t;
-      if(t.sleeping){const url=t.sleeping;t.sleeping=null;load(t,url)}
+      t=wake(t)
+      active=t
       w.contentView.addChildView(t.view);
       size();
       update();
@@ -345,7 +410,7 @@ async function openProfile(p){
       active.setZoomFactor(Math.min(300,Math.max(50,percent))/100)
       w.webContents.send('notice','Масштаб · '+Math.round(active.getZoomFactor()*100)+'%')
     }
-    function tab(url) {
+    function tab(url,restoring=null) {
       if (closing) return;
       const view = new WebContentsView({
         webPreferences: {
@@ -392,7 +457,11 @@ async function openProfile(p){
        menu.push({role:'selectAll'})
        Menu.buildFromTemplate(menu).popup({window:w})
       })
-      tabs.push(t);
+      if(restoring){
+        t.space=restoring.space;t.group=restoring.group;t.pinned=restoring.pinned
+        t.setAudioMuted(restoring.isAudioMuted())
+        tabs.splice(tabs.indexOf(restoring),1,t)
+      }else tabs.push(t);
       view.setBackgroundColor("#14142a");
       t.setWindowOpenHandler(({ url }) => {
         if (n.popups) n.stats.blocked++
@@ -401,7 +470,7 @@ async function openProfile(p){
       });
       for (const key of ["will-navigate", "will-redirect"])
         t.on(key, (e, u) => {
-          if (!web(u)) e.preventDefault();
+          if (!web(u)||(p.agent&&!scope(u,p.agent.origins))) e.preventDefault();
         });
       for (const key of [
         "page-title-updated",
@@ -426,9 +495,10 @@ async function openProfile(p){
           }),
         );
       t.on("before-input-event", keys);
-      select(t);
+      if (!restoring)select(t);
       if (url) load(t, url);
       else {t.loadFile(ui('blank.html'),{query:{engine:p.engine||'DuckDuckGo',clock:appearance.clock||'24',links:appearance.links||'all',palette:appearance.palette||'graphite',accent:appearance.accent||'violet',sky:appearance.sky||'still',color:appearance.color||'',icons:appearance.icons||'line',radius:appearance.radius||'18',opacity:appearance.opacity||'65',blur:appearance.blur||'20'}}).catch(()=>{});update(true)}
+      return t
     }
     let bindings
     try{bindings=keyMap(p.hotkeys)}catch{bindings=keyMap()}
@@ -462,6 +532,7 @@ async function openProfile(p){
       }
     }
     function action(a, v) {
+      if(p.agent&&['privateSearch','assistant','compare','draft','pinChat','gpt','usage','vault'].includes(a))return notify('Действие недоступно в профиле агента')
       const t = tabs.find((x) => x.id === v);
       switch (a) {
         case "unsplit":unsplit();return update()
@@ -682,6 +753,13 @@ async function openProfile(p){
       }
     }
     async function poll() {
+      if(reader||closing||!p.poll||n.privateMode)return
+      readerView = new WebContentsView({webPreferences:{
+        session:ses,webgl:!n.webgl,...guardPreferences(n),sandbox:true,backgroundThrottling:false
+      }})
+      reader=readerView.webContents
+      if(n.rtc||n.noRtc||p.proxy)reader.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
+      reader.setWindowOpenHandler(()=>({action:'deny'}))
       try {
         await reader.loadURL(usageURL);
         for (let i = 0; i < 15 && !closing; i++) {
@@ -698,7 +776,10 @@ async function openProfile(p){
             return;
           }
         }
-      } catch {}
+      } catch {} finally {
+        if(reader&&!reader.isDestroyed())reader.close({waitForBeforeUnload:false})
+        reader=null;readerView=null
+      }
       if (!closing) {
         state.message = "Проверьте вход и формат страницы.";
         delete state.quota;
@@ -710,7 +791,7 @@ async function openProfile(p){
       if(req.route==="tab")return action("select",req.tab)
       if(req.route==="usage")return tab(usageURL)
       if(req.route==="site"&&web(req.site))return tab(req.site)
-      if(req.route==="check"&&reader)return poll()
+      if(req.route==="check")return poll()
     }
     const timer=setInterval(async()=>{
      if(!p.sleep||closing)return
@@ -721,9 +802,14 @@ async function openProfile(p){
        const host=new URL(t.getURL()).hostname
        if(['meet.google.com','zoom.us','teams.microsoft.com','discord.com',...p.except].some(h=>host===h||host.endsWith('.'+h)))continue
        try{
+        if(!t.lastSeen||Date.now()-t.lastSeen<sleep*60000)continue
         const safe=await t.executeJavaScript("!document.querySelector('input,textarea,form,[contenteditable],iframe,video,audio,canvas')&&!document.pictureInPictureElement")
         if(safe&&!t.pinned&&companion!==t&&active!==t&&!t.isDestroyed()&&Date.now()-t.lastSeen>=sleep*60000&&web(t.getURL())&&!t.isAudible()){
-         t.sleeping=t.getURL();await t.loadURL('about:blank');update()
+         const i=tabs.indexOf(t)
+         if(i<0)continue
+         tabs[i]=freeze(t)
+         t.close({waitForBeforeUnload:false})
+         update()
         }
        }catch{}
      }
@@ -734,7 +820,7 @@ async function openProfile(p){
     w.on("leave-full-screen",()=>{zen=false;size();update()})
     w.webContents.on("before-input-event", keys);
     const listener = (e, a, v) => {
-      if(e.sender!==w.webContents||e.senderFrame!==w.webContents.mainFrame)return
+      if(access.locked||e.sender!==w.webContents||e.senderFrame!==w.webContents.mainFrame)return
       try{Promise.resolve(action(a,v)).catch(()=>notify('Не удалось выполнить действие'))}
       catch{notify('Не удалось выполнить действие')}
     };
@@ -754,11 +840,21 @@ async function openProfile(p){
       ipcMain.off("action", listener);
       for (const t of tabs) t.close();
       reader?.close();
+      if(p.agent){p.agent.server?.stop();agents.delete(id)}
       windows.delete(id);
       delete live[id];
       send();
     });
     await w.loadFile(ui('browser.html'));
+    if(p.agent){
+      const a=p.agent
+      a.server=await connectAgent({origins:a.origins,edit:a.edit,getTabs:()=>tabs,current:()=>active?.id,
+        select,open:tab,close,valid:()=>!a.paused&&!closing&&!panel&&!access.locked})
+      if(closing){a.server.stop();return}
+      agents.set(id,a)
+      w.webContents.send('notice','Профиль агента · '+a.name)
+      home.show();home.focus()
+    }
     for (const e of p.ext)
       if (
         e.url &&
@@ -767,30 +863,12 @@ async function openProfile(p){
         tab(e.url);
     if(['site','usage'].includes(p.route))route(p)
     else if(restore.length){
-      let selected
-      for(const row of restore){
-        tab(row.url)
-        active.space=spaces[row.space]?Number(row.space):0
-        active.group=groups[row.group]?Number(row.group):0
-        active.pinned=!!row.pinned
-        if(row.active)selected=active
-      }
-      if(selected)select(selected)
-      else update()
+      const pending=restore.map(row=>dormant({...row,space:spaces[row.space]?Number(row.space):0,group:groups[row.group]?Number(row.group):0}))
+      tabs.push(...pending)
+      select(pending[Math.max(0,restore.findIndex(row=>row.active))])
     }else tab(['new','restore'].includes(p.start)?null:p.start==='search'?p.startUrl:gpt)
     if(p.route==='vault')action('vault')
     if (p.poll && !closing&&!n.privateMode) {
-      readerView = new WebContentsView({
-        webPreferences: {
-          session: ses,
-          webgl:!n.webgl,...guardPreferences(n),
-          sandbox: true,
-          backgroundThrottling: false,
-        },
-      });
-      reader = readerView.webContents;
-      if(n.rtc||n.noRtc||p.proxy)reader.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
-      reader.setWindowOpenHandler(() => ({ action: "deny" }));
       poll();
       interval = setInterval(poll, 300000);
     }

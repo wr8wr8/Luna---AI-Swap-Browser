@@ -2,6 +2,7 @@ name: Portable beta
 on:
   push:
     tags: ['v0.*-beta.*','v1.*-beta.*']
+    branches: ['luna-next']
 permissions:
   contents: read
 jobs:
@@ -28,16 +29,39 @@ jobs:
           node --test test.cjs
           cargo build --release --locked --target ${{ matrix.target }}
           cp target/${{ matrix.target }}/release/luna${{ matrix.suffix }} luna-core${{ matrix.suffix }}
+          cp target/${{ matrix.target }}/release/luna-mcp${{ matrix.suffix }} luna-mcp${{ matrix.suffix }}
           cp -R ui desktop/
           mkdir desktop/extension
           cp extension/usage.js desktop/extension/
           npm exec --yes --package=@electron/packager@20.3.1 -- electron-packager desktop Luna --platform=${{ matrix.platform }} --arch=${{ matrix.arch }} --electron-version=42.11.18 --no-prune --icon=luna --extra-resource=luna-core${{ matrix.suffix }} --out=dist --app-bundle-id=app.luna.embedded
       - if: runner.os == 'macOS'
         run: |
+          set -eu
+          arch=${{ matrix.arch }}
+          target=arm64
+          if [[ "$arch" == x64 ]]; then target=x86_64; fi
+          mkdir -p Lite/LunaLite.app/Contents/MacOS
+          cp lite/Info.plist Lite/LunaLite.app/Contents/
+          swiftc -Osize -target "$target-apple-macos12.0" lite/Luna.swift -o Lite/LunaLite.app/Contents/MacOS/LunaLite
+          codesign -f -s - --timestamp=none luna-mcp
+          cp luna-mcp Lite/LunaLite.app/Contents/MacOS/
+          codesign -f --deep -s - --timestamp=none Lite/LunaLite.app
+          codesign --verify --deep --strict Lite/LunaLite.app
+          lipo Lite/LunaLite.app/Contents/MacOS/LunaLite -verify_arch "$target"
+          lipo luna-mcp -verify_arch "$target"
+          if [[ "$arch" == x64 ]]; then
+            Lite/LunaLite.app/Contents/MacOS/LunaLite --smoke
+          fi
+          ditto -c -k --keepParent Lite/LunaLite.app LunaLite-${{ github.ref_name }}-mac-$arch.zip
+          zip -9 LunaMCP-${{ github.ref_name }}-mac-$arch.zip luna-mcp
+          cp luna-mcp dist/Luna-darwin-$arch/
           cd dist/Luna-darwin-${{ matrix.arch }}
           codesign --force --deep --sign - --timestamp=none Luna.app
           codesign --verify --deep --strict Luna.app
-          ditto -c -k --keepParent Luna.app ../../Luna-${{ github.ref_name }}-Portable-mac-${{ matrix.arch }}.zip
+          mkdir -p ../portable
+          ditto Luna.app ../portable/Luna.app
+          cp luna-mcp ../portable/
+          ditto -c -k ../portable ../../Luna-${{ github.ref_name }}-Portable-mac-${{ matrix.arch }}.zip
           cd ../..
           ditto -x -k Luna-${{ github.ref_name }}-Portable-mac-${{ matrix.arch }}.zip check
           cd check
@@ -59,7 +83,16 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          7z a -tzip -mx=3 Luna-${{ github.ref_name }}-Portable-windows-x64.zip ./dist/Luna-win32-x64
+          New-Item -ItemType Directory LiteWindows
+          Copy-Item luna-mcp.exe LiteWindows/
+          Copy-Item luna-mcp.exe dist/Luna-win32-x64/
+          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /optimize+ /utf8output /codepage:65001 /out:LiteWindows/LunaLite.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll lite/Luna.cs
+          if ($LASTEXITCODE -ne 0) { throw 'Lite build failed' }
+          $lite=Start-Process LiteWindows/LunaLite.exe -ArgumentList '--smoke' -PassThru
+          if (!$lite.WaitForExit(20000) -or $lite.ExitCode -ne 0) { throw 'Lite startup failed' }
+          7z a -tzip -mx=9 LunaLite-${{ github.ref_name }}-windows-x64.zip ./LiteWindows
+          7z a -tzip -mx=9 LunaMCP-${{ github.ref_name }}-windows-x64.zip ./luna-mcp.exe
+          7z a -tzip -mx=7 Luna-${{ github.ref_name }}-Portable-windows-x64.zip ./dist/Luna-win32-x64
           $env:LUNA_SMOKE="1"
           $p=Start-Process ./dist/Luna-win32-x64/Luna.exe -PassThru
           if (!$p.WaitForExit(60000)) { throw "Timeout" }
@@ -68,9 +101,10 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.platform }}-${{ matrix.arch }}
-          path: 'Luna-${{ github.ref_name }}-Portable-*.zip'
+          path: 'Luna*.zip'
           compression-level: 0
   publish:
+    if: startsWith(github.ref, 'refs/tags/')
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -86,4 +120,6 @@ jobs:
         run: |
           sha256sum *.zip > SHA256SUMS.txt
           test "$(ls Luna-*.zip | wc -l)" -eq 3
-          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false --title "Luna $GITHUB_REF_NAME" --notes-file docs/release.md Luna-*.zip SHA256SUMS.txt
+          test "$(ls LunaLite-*.zip | wc -l)" -eq 3
+          test "$(ls LunaMCP-*.zip | wc -l)" -eq 3
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false --title "Luna $GITHUB_REF_NAME" --notes-file docs/release.md Luna*.zip SHA256SUMS.txt

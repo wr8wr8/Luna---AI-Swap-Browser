@@ -8,3 +8,6 @@ if(location.protocol==='file:'&&location.pathname.endsWith('/index.html')){
    thumbnail:f=>ipc.on('thumbnail',(_,id,image)=>f(id,image)),
    send:(a,b)=>ipc.send('action',a,b),find:f=>ipc.on('find',()=>f()),notice:f=>ipc.on("notice",(_,s)=>f(s)),update:f=>ipc.on('tabs',(_,s)=>f(s))})
 }
+if(location.protocol==='file:'&&location.pathname.endsWith('/lock.html')){
+ contextBridge.exposeInMainWorld('gate',{open:(op,value)=>ipc.send('unlock',op,value),failed:f=>ipc.on('unlockError',f)})
+}

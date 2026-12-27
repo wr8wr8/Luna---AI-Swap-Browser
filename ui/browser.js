@@ -46,7 +46,8 @@ function createTab(id) {
   return item
 }
 
-bar.update(({name, splitHost, previewEnabled, appearance = {}, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+bar.update(({name,agent, splitHost, previewEnabled, appearance = {}, avatar, engine, tabs, active, focus, marked, proxy, privateMode, tracking, mac, back, forward, loading}) => {
+  document.body.classList.toggle('agent',!!agent)
   applyGlass(appearance,previewEnabled,tabs,active,current)
   document.body.dataset.palette = appearance.palette || 'graphite'
   document.body.dataset.accent = appearance.accent || 'violet'

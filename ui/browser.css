@@ -101,3 +101,5 @@ body.side.mac nav{padding-left:84px;app-region:drag}
 .shieldStats div{background:#ffffff09;border-radius:12px;padding:14px}
 .shieldStats b{font-size:26px;color:var(--accent);display:block}
 #panel textarea{margin:12px 0;width:100%;min-height:145px;background:#0003;border:1px solid #fff3;border-radius:12px;color:inherit;font:inherit;line-height:1.55;padding:14px;resize:vertical;user-select:text}
+body.agent{--accent:#ffcb86}
+body.agent nav:before{content:'MCP';color:#ffcb86;font-size:11px;letter-spacing:1px;font-weight:700;padding:0 6px}

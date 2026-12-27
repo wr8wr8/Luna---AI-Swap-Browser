@@ -18,6 +18,10 @@ async function configure(ses,p){
  await ses.setProxy(p.proxy?{mode:'fixed_servers',proxyRules:p.proxy,proxyBypassRules:'<-loopback>'}:{mode:'system'})
  n.stats={blocked:0,cleaned:0,referrers:0}
  ses.webRequest.onBeforeRequest((d,cb)=>{
+   if(p.agent&&d.resourceType==='mainFrame'&&!d.url.startsWith('file:')&&!require('./agent').scope(d.url,p.agent.origins)){
+     n.stats.blocked++
+     return cb({cancel:true})
+   }
    let host=''
    try { host=new URL(d.url).hostname } catch {}
    const result=check(d)||requestPolicy(d,n,third(d),trackers.some(x=>host===x||host.endsWith('.'+x)))

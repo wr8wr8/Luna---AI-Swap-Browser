@@ -23,7 +23,7 @@ function tick() {
 }
 if(clock !== 'off'){
   tick()
-  setInterval(tick,1000)
+  setInterval(tick,15000)
 }
 document.body.classList.toggle('plain',localStorage.getItem('background') === 'plain')
 document.querySelector('#theme').onclick = () => {
