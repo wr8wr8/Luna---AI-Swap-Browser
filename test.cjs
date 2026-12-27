@@ -278,3 +278,85 @@ test('GPT queue shares a pending check and advances after failure',async()=>{
  await schedule('a',()=>events.push('again'))
  assert.deepEqual(events,['a','b','c','again'])
 })
+test('preview cache shares captures, bounds bytes and items, expires and invalidates stale results',async()=>{
+ const {previews}=require('./desktop/previews')
+ let time=0,count=0
+ const cache=previews({maxBytes:7,maxItems:2,ttl:45000,now:()=>time})
+ const image=n=>({isEmpty:()=>false,getSize:()=>({width:800,height:400}),
+   resize:({width,height})=>{assert.equal(width,260);assert.equal(height,130);return {toJPEG:()=>Buffer.alloc(n)}}})
+ const tab=n=>({capturePage:async()=>{count++;return image(n)},isDestroyed:()=>false})
+ const a=tab(2),b=tab(2),c=tab(2)
+ assert.equal(await cache.get(a),undefined)
+ await Promise.all([cache.capture(a),cache.capture(a)])
+ assert.equal(count,1)
+ await cache.capture(b)
+ assert.equal((await cache.get(a)).length,2)
+ await cache.capture(c)
+ assert.equal(await cache.get(b),undefined)
+ const large=tab(7)
+ await cache.capture(large)
+ assert.equal(await cache.get(a),undefined)
+ assert.equal(await cache.get(c),undefined)
+ time=45001
+ assert.equal(await cache.get(large),undefined)
+ assert.equal(await cache.capture(tab(8)),undefined)
+ const stale=cache.capture(a)
+ cache.forget(a)
+ assert.equal(await stale,undefined)
+ assert.equal(await cache.get(a),undefined)
+})
+function githubFixture(tag){
+ const name='Luna-'+tag+'-Portable-mac-arm64.zip'
+ const url='https://github.com/wr8wr8/Luna---AI-Swap-Browser/releases/download/'+tag+'/'+name
+ const digest='sha256:'+require('node:crypto').createHash('sha256').update('good').digest('hex')
+ return {tag_name:tag,prerelease:tag.includes('beta'),draft:false,assets:[
+   {state:'uploaded',name,browser_download_url:url,digest,size:4}
+ ]}
+}
+test('updater picks a newer verified portable asset by platform and numeric channel',()=>{
+ const {candidate}=require('./desktop/updates')
+ const list=['v1.0.0-beta.9','v1.0.0-beta.10','v0.9.9'].map(githubFixture)
+ const choose=(beta=true)=>candidate(list,'1.0.0-beta.4','mac-arm64',beta)
+ assert.equal(choose().tag,'v1.0.0-beta.10')
+ assert.equal(choose(false),null)
+ list.push(githubFixture('v1.0.0'))
+ assert.equal(choose().tag,'v1.0.0')
+ assert.equal(choose(false).tag,'v1.0.0')
+ assert.equal(candidate(list,'1.0.0','mac-arm64',true),null)
+ assert.equal(candidate(list,'0.5.0','windows-x64',true),null)
+ for(const change of [{size:0},{digest:null},{browser_download_url:'https://example.com/file.zip'},{name:'../Luna.zip'},{state:'pending'}]){
+   const bad=githubFixture('v2.0.0')
+   Object.assign(bad.assets[0],change);list.push(bad)
+ }
+ list.push({...githubFixture('v3.0.0'),draft:true},githubFixture('v2.0.0/../evil'))
+ assert.equal(choose().tag,'v1.0.0')
+})
+test('wrong hash never publishes an archive, successful download keeps Data intact',async ctx=>{
+ const {EventEmitter}=require('node:events')
+ const {updater}=require('./desktop/updates')
+ const path=require('node:path')
+ const directory=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'luna-zip-'))
+ ctx.after(()=>fs.rmSync(directory,{recursive:true,force:true}))
+ const ses=new EventEmitter()
+ ses.webRequest={onBeforeRequest(){}}
+ ses.fetch=async()=>({ok:true,json:async()=>[githubFixture('v1.0.0')]})
+ let content='fail',reveal
+ ses.downloadURL=url=>{
+   const item=new EventEmitter()
+   item.getURLChain=()=>[url]
+   item.getTotalBytes=()=>4
+   item.setSavePath=file=>fs.writeFileSync(file,content)
+   ses.emit('will-download',null,item)
+   item.emit('done',null,'completed')
+ }
+ const api=updater({session:{fromPartition:()=>ses},app:{getPath:()=>directory},shell:{showItemInFolder:f=>reveal=f}},'1.0.0-beta.1','mac-arm64')
+ const release=await api.check(true)
+ await assert.rejects(api.download('v9.0.0',()=>{}))
+ await assert.rejects(api.download(release.tag,()=>{}),/SHA-256/)
+ assert.deepEqual(fs.readdirSync(directory),[])
+ content='good'
+ assert(await api.download(release.tag,()=>{}))
+ api.reveal()
+ assert.equal(path.basename(reveal),release.name)
+ assert.equal(fs.readFileSync(reveal,'utf8'),'good')
+})

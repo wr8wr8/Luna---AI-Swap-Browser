@@ -418,3 +418,6 @@ dialog:has(#agentList){width:min(630px,94vw);color-scheme:dark;scrollbar-width:t
 #agentList small{margin:8px 0;overflow-wrap:anywhere}
 @media(max-width:850px){header nav button span{display:none}}
 #protect[hidden]{display:none}
+article.waiting{height:394px;animation:none;transition:none;backdrop-filter:none;box-shadow:none;background:none;border-color:transparent}
+article.waiting:hover{transform:none}
+#hub .orbit{content-visibility:auto;contain-intrinsic-block-size:auto 206px}

@@ -46,7 +46,7 @@ test('Two clients and a human profile are isolated; restore loads on demand',{ti
   })
   await context.route('https://agent.test/**',r=>r.fulfill({contentType:'text/html',body:
     '<h1>Demo</h1><input type=text><button onclick="document.querySelector(\'h1\').innerText=document.querySelector(\'input\').value">Change</button>'}))
-  await home.evaluate(()=>{state.start='restore';return launch({...state.profiles[0],device:3})})
+  await home.evaluate(()=>{state.start='restore';state.preview=true;return launch({...state.profiles[0],device:3})})
   const win=context.pages().find(t=>t.url().endsWith('browser.html'))
   await win.waitForSelector('[role=tab]:nth-child(50)')
   await delay(500)
@@ -54,6 +54,12 @@ test('Two clients and a human profile are isolated; restore loads on demand',{ti
   await win.locator('[role=tab]').first().click()
   await delay(500)
   assert(seen.includes('/0'))
+  const previous=win.locator('[role=tab]').nth(24)
+  await previous.hover()
+  await win.waitForSelector('.thumb:not([hidden])',{timeout:3500})
+  assert(await win.evaluate(()=>document.querySelector('.thumb').src.startsWith('data:image/jpeg;base64,')))
+  await win.locator('nav').hover()
+  await win.waitForSelector('.thumb[hidden]',{state:'attached',timeout:2000})
   const setup=edit=>home.evaluate(edit=>api('agentStart',{origins:'https://agent.test',label:edit?'Editor':'Viewer',edit}),edit)
   const first=await setup(true),second=await setup(false)
   if(process.env.LUNA_CODEX_TEST==='1'){

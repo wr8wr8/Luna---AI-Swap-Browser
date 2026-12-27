@@ -1,6 +1,15 @@
 function hub(){
   modal('GPT Hub','<div id="hub"></div><small>Показания chatgpt.com/codex/settings/usage. Для обновлений откройте нужный профиль и включите проверку. Периодичность — 5 минут.</small>')
-  const host=$('#hub'),ticks=[]
+  const host=$('#hub'),ticks=new Set()
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target:row,isIntersecting} of entries){
+      if(!row.isConnected)continue
+      if(isIntersecting){
+        row.activate()
+        ticks.add(row.draw)
+      }else ticks.delete(row.draw)
+    }
+  },{root:dialog,rootMargin:'400px 0px'})
   for(const profile of state.profiles){
     const row=document.createElement('div')
     row.className='orbit'
@@ -67,8 +76,15 @@ function hub(){
     const head=document.createElement('div')
     head.append(avatar,label,open)
     row.append(head,stamp,meters,stats)
-    host.append(row);draw()
-    if(!profile.net?.privateMode)api('pins',profile.id).then(pins=>{
+    host.append(row)
+    row.draw=draw
+    let requested=false
+    row.activate=()=>{
+      draw()
+      if(requested||profile.net?.privateMode)return
+      requested=true
+      api('pins',profile.id).then(pins=>{
+      if(!row.isConnected)return
       for(const pin of pins){
         const chat=document.createElement('button')
         chat.className='wide'
@@ -76,13 +92,19 @@ function hub(){
         chat.onclick=()=>launch(profile,'site',null,pin.url)
         row.append(chat)
       }
-    })
-    ticks.push(draw)
+      }).catch(()=>{requested=false})
+    }
+    observer.observe(row)
+  }
+  function stop(){
+    observer.disconnect()
+    ticks.clear()
+    clearInterval(timer)
   }
   const timer=setInterval(()=>{
-    if(!host.isConnected||!dialog.open)return clearInterval(timer)
+    if(!host.isConnected||!dialog.open)return stop()
     if(!document.hidden)for(const draw of ticks)draw()
   },1000)
-  dialog.addEventListener('close',()=>clearInterval(timer),{once:true})
+  dialog.addEventListener('close',stop,{once:true})
 }
 $('#hubButton').onclick=hub

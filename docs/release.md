@@ -1,8 +1,10 @@
-## Luna 1.0 beta 4
+## Luna 1.0 beta 5
 
-Optional profile picker unloading in Settings → Tabs and memory. Reopen through All profiles or Settings. The picker returns after the last profile closes. Active GPT monitoring or MCP windows keep it in memory. The setting is off by default. Windows and macOS memory measurements for beta 3 are linked below.
+**GitHub updates** · Open the bell or Settings → Updates in the full browser. Opt in to daily checks or check manually. Download the matching ZIP and verify SHA-256 before unpacking. There is no automatic replacement or restart. The request uses the system network outside any profile proxy. Beta 4 and earlier require a manual upgrade.
 
-В разделе «Вкладки и память» можно включить «Выгружать панель профилей». Вернуть панель можно через «Все профили» или шестерёнку. Она откроется и при закрытии последнего окна профиля. При работе MCP или проверке GPT панель остаётся в памяти. По умолчанию опция выключена.
+**Обновления GitHub** · В полной Luna нажмите колокольчик или откройте «Настройки → Обновления». Можно включить ежедневную проверку, выбрать канал, отложить уведомление или пропустить версию. Luna скачивает ZIP по запросу и сверяет SHA-256 с GitHub. Затем закройте приложение, сохраните копию Data и распакуйте архив в новую папку. Автозамены приложения нет. Из beta 4 и более ранних версий обновитесь вручную. Панель профилей и GPT Hub загружают данные по мере прокрутки. Кэш превью ограничен.
+
+**GitHub 更新** · 在完整版中点击铃铛或打开更新设置。可手动检查或开启每日检查。下载后会验证 SHA-256。请备份 Data 并手动解压到新目录。更新请求使用系统网络。
 
 | Choose | Package | Capabilities |
 | --- | --- | --- |
@@ -12,7 +14,7 @@ Optional profile picker unloading in Settings → Tabs and memory. Reopen throug
 
 Choose mac-arm64 for Apple Silicon, mac-x64 for Intel Mac or windows-x64 for Windows. Unpack to a writable directory and keep the companion executable beside the full app. Close Luna before backing up Data. Back up before enabling master protection. No automatic migration to older versions. The full desktop exceeds 100 MB RAM.
 
-[Agent setup](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.4/docs/MCP.md) · [Measurements](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.4/docs/performance.ru.md)
+[Agent setup](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.5/docs/MCP.md) · [Measurements](https://github.com/wr8wr8/Luna---AI-Swap-Browser/blob/v1.0.0-beta.5/docs/performance.ru.md)
 
 **Русский**
 

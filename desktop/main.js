@@ -1,3 +1,4 @@
+const thumbnails=require("./previews").previews()
 const {freeze,dormant,blankSlot,canPark}=require('./dormant')
 const {connectAgent,originOf,scope}=require('./agent')
 const agents=new Map()
@@ -22,6 +23,7 @@ const {keyMap}=require(ui('keys.js'))
 const windows=new Map(),busy=new Set(),live={}
 const usageURL='https://chatgpt.com/codex/settings/usage',gpt='https://chatgpt.com/'
 const preload=path.join(__dirname,'bridge.js')
+const updates=require('./updates').updater(require('electron'),require('./package.json').version)
 let home
 function ident(id){if(!/^[a-f0-9-]{32,48}$/.test(id))throw Error('Неверный ID');return id}
 function profile(id){return session.fromPartition('persist:luna-'+ident(id))}
@@ -84,7 +86,7 @@ function showHome(panel){
  }
 }
 function canUnload(){
- return !quitting&&!access.locked&&!encrypting&&dashboardReady&&windows.size>0&&!busy.size&&
+ return !updates.active&&!quitting&&!access.locked&&!encrypting&&dashboardReady&&windows.size>0&&!busy.size&&
    !agents.size&&[...windows.values()].every(row=>!row.needsHome&&!row.w.isDestroyed())
 }
 app.whenReady().then(async()=>{
@@ -134,6 +136,16 @@ ipcMain.handle('luna',async(e,op,v)=>{
    const initialPanel=nextPanel
    nextPanel=null
    return initialPanel
+ }
+ if(op==='releaseCheck')return updates.check(v)
+ if(op==='releaseNotes')return updates.notes()
+ if(op==='releaseCancel')return updates.cancel()
+ if(op==='releaseReveal')return updates.reveal()
+ if(op==='releaseDownload'){
+   const source=e.sender
+   return updates.download(v,percent=>{
+     if(!source.isDestroyed())source.send('update-progress',percent)
+   })
  }
  if(op==='version')return require('./package.json').version
  if(op==='unload'){
@@ -255,7 +267,16 @@ async function openProfile(p){
     const appearance = p.appearance || {}
     let expanded=false, revealed=false, zen=false, panel=false
     const frame=()=>layout(appearance,...w.getContentSize(),expanded,revealed,zen)
-    let previewing=false, companion=null
+    let previewing=false, companion=null, previewTarget
+    function endPreview(){
+      previewTarget=null
+      if(!previewing)return
+      previewing=false
+      if(!closing&&!w.isDestroyed()){
+        w.webContents.send('thumbnail',null,null)
+        size()
+      }
+    }
     const spaces=['Личное','Работа','Учёба','Проекты']
     const groups=['Без группы','Сирень','Мята','Персик','Голубой']
     const folded=new Set()
@@ -396,16 +417,14 @@ async function openProfile(p){
       if(panel)showPanel(null)
       if(t===companion||t.space!==active?.space)unsplit()
       folded.delete(t.group)
-      if(active && active!==t && previewEnabled && web(active.getURL())){
-        const old=active
-        old.capturePage().then(image=>{
-          if(!old.isDestroyed()&&!image.isEmpty())old.preview=image.resize({width:260}).toDataURL()
-        }).catch(()=>{})
-      }
+      endPreview()
       const previous=active
+      if(previewEnabled&&active&&active!==t&&web(active.getURL())&&!active.isLoading()&&
+         Date.now()-active.shownAt>=300)void thumbnails.capture(active)
       if (active) {active.lastSeen=Date.now();w.contentView.removeChildView(active.view)}
       t=wake(t)
       active=t
+      active.shownAt=Date.now()
       if(previous!==t)void park(previous)
       w.contentView.addChildView(t.view);
       size();
@@ -492,6 +511,14 @@ async function openProfile(p){
       });
       const t = view.webContents;
       t.view = view;
+      if(previewEnabled){
+        const invalidate=()=>{
+          thumbnails.forget(t)
+          if(previewTarget===t)endPreview()
+        }
+        t.once('destroyed',invalidate)
+        t.on('did-start-navigation',(_,url,inPage,main)=>{if(main)invalidate()})
+      }
       t.space=active?.space||0
       t.group=0
       if(n.rtc||n.noRtc||p.proxy)t.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
@@ -502,7 +529,7 @@ async function openProfile(p){
         }
       })
       t.on('did-start-navigation',(_,url,inPage,main)=>{
-        if(main&&!inPage){delete t.failed;delete t.preview}
+        if(main&&!inPage){delete t.failed}
       })
       t.on('did-finish-load',()=>{
         if(t.failed||closing)return
@@ -655,13 +682,18 @@ async function openProfile(p){
           return
         }
         case "preview":
-          if(previewEnabled&&t?.preview&&t!==active&&!panel){
-            previewing=true;size()
-            w.webContents.send('thumbnail',t.id,t.preview)
+          if(previewEnabled&&t&&t!==active&&!panel&&!t.isDestroyed()&&web(t.getURL())&&!t.isLoading()){
+            previewTarget=t
+            return thumbnails.get(t).then(image=>{
+              if(!image||closing||previewTarget!==t||t.isDestroyed()||active===t||panel||access.locked)return
+              previewing=true
+              size()
+              w.webContents.send('thumbnail',t.id,'data:image/jpeg;base64,'+image.toString('base64'))
+            })
           }
           return
         case "unpreview":
-          previewing=false;size()
+          endPreview()
           return
         case "tabMenu": return tabMenu(t)
         case "move": {

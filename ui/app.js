@@ -59,22 +59,66 @@ function drawTheme(s) {
   $("#sky").style.backgroundImage = s.wall ? "url(" + s.wall + ")" : "";
   $("#sky").style.backgroundSize = s.wall ? "cover" : "";
 }
+// Keep a lightweight, focusable placeholder for each distant profile.
+function mountCard(el){
+ if(el.childElementCount)return
+ el.removeAttribute('tabindex')
+ el.classList.remove('waiting')
+ fillCard(el,el.profile)
+ lucide.createIcons({root:el})
+}
+function releaseCard(el){
+ if(el.contains(document.activeElement)||el.near)return
+ el.classList.add('waiting')
+ el.tabIndex=0
+ el.replaceChildren()
+}
+const cardObserver=new IntersectionObserver(entries=>{
+ for(const {target:el,isIntersecting} of entries){
+   if(!el.isConnected)continue
+   el.near=isIntersecting
+   if(isIntersecting)mountCard(el)
+   else releaseCard(el)
+ }
+},{rootMargin:'500px 0px'})
 function render() {
+  cardObserver.disconnect()
   drawTheme(state);
   $("section").replaceChildren();
   $("#order").innerHTML=icon("arrow-down-wide-narrow")+(state.sorted?"По остатку":"По порядку")
  const profiles=[...state.profiles]
  if(state.sorted)profiles.sort((a,b)=>remaining(b)-remaining(a))
  for(const p of profiles){
- const el=document.createElement("article"),status=live[p.id]||{},q=p.last
+ const el=document.createElement("article")
  el.dataset.profile=p.id
+ el.setAttribute('aria-label',p.name)
+ el.profile=p
+ if(profiles.length>24){
+   el.onfocus=event=>{
+     if(event.target!==el)return
+     mountCard(el)
+     const backwards=event.relatedTarget?.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_PRECEDING
+     el.querySelector(backwards?'.launch':'.tool').focus()
+   }
+   el.onfocusout=()=>queueMicrotask(()=>releaseCard(el))
+   el.meterKey=meterKey(p.last)
+   releaseCard(el)
+   cardObserver.observe(el)
+ }else fillCard(el,p)
+ $("section").append(el)
+ }
+ if(!profiles.length)$("section").textContent="Создайте первый профиль"
+ icons()
+}
+function fillCard(el,p){
+ const status=live[p.id]||{},q=p.last
      el.innerHTML =
       '<button class="tool" title="Пароли и настройки">'+icon('sliders-horizontal')+'</button><button class="icon" title="Изменить профиль">' +
       icon("ellipsis") +
       '</button><img loading="lazy" decoding="async" alt="" class="avatar ' +
       (p.photo ? "photo" : "") +
       '" src="' +
-      (p.photo || "p" + p.avatar + ".png") +
+      esc(p.photo || "p" + p.avatar + ".png") +
       '"><h3>' +
       esc(p.name) +
       '</h3><div class="os">' +
@@ -96,13 +140,6 @@ function render() {
     el.querySelector(".quota").onclick = () => limits(p);
     el.querySelector(".launch").onclick = () => launch(p);
     el.meterKey=meterKey(q);
-    $("section").append(el);
-  }
-  if (!$("section").children.length)
-    $("section").textContent = state.profiles.length
-      ? "Ничего не найдено"
-      : "Создайте первый профиль";
-  icons();
 }
 async function launch(p, route='home',tab=null,site=null) {
  
@@ -364,18 +401,19 @@ function meterKey(q){
 function redraw(){
  const profiles=new Map(state.profiles.map(p=>[p.id,p]))
  let resort=false
- for(const el of document.querySelectorAll('article')){
+ for(const el of document.querySelectorAll(state.sorted?'article':'article:not(.waiting)')){
    const p=profiles.get(el.dataset.profile)
    if(!p)continue
    const q=p.last,key=meterKey(q)
    if(key===el.meterKey)continue
    el.meterKey=key
+   resort=state.sorted
+   if(!el.childElementCount)continue
    const stamp=el.querySelector('.stamp')
    if(q)stamp.textContent=(Date.now()-q.time>600000?'Устарело · ':'GPT · ')+new Date(q.time).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
    const button=el.querySelector('.quota')
    button.innerHTML=bars(q)
    button.append(stamp)
-   resort=state.sorted
  }
  if(resort){
    const section=$('section')
@@ -415,6 +453,7 @@ async function refresh(){
  if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}))
  const requestedPanel=await api('ready')
  if(requestedPanel)showRequestedPanel(requestedPanel)
+ startUpdates()
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();redraw()}})
  window.addEventListener('focus',refresh)
  setInterval(()=>{if(!document.hidden&&(state.profiles.some(p=>p.last)||$('#detail')))redraw()},15000)

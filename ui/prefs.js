@@ -1,8 +1,8 @@
 const pref=$('#prefs')
 const groups=[
- ['general','sliders-horizontal','Основные'],['search','search','Поиск'],['theme','palette','Внешний вид'],['privacy','shield-check','Приватность'],['speed','gauge','Вкладки и память'],['pass','folder','Локальные данные'],['addons','puzzle','Расширения'],['keys','keyboard','Горячие клавиши']
+ ['general','sliders-horizontal','Основные'],['search','search','Поиск'],['theme','palette','Внешний вид'],['privacy','shield-check','Приватность'],['speed','gauge','Вкладки и память'],['pass','folder','Локальные данные'],['addons','puzzle','Расширения'],['keys','keyboard','Горячие клавиши'],['updates','cloud-download','Обновления']
 ]
-function openSettings(){
+function openSettings(initialPage='general'){
  let selected=state.profiles[0]?.id
  pref.innerHTML='<div class="shell"><div class="rail"><div class="brand">'+icon('settings')+'Настройки</div><div class="cats">'+groups.map(([id,ico,title])=>'<button data-group="'+id+'">'+icon(ico)+title+'</button>').join('')+'</div><div class="version">'+icon('hard-drive')+'Luna · Portable</div></div><div class="pane"><div class="phead"><h2></h2><button id="leave" aria-label="Закрыть">'+icon('x')+'</button></div><div class="scroll"></div><div class="foot"><span>Изменения профиля применятся после его перезапуска</span><button id="done">Готово</button></div></div></div>'
  const version=pref.querySelector('.version')
@@ -21,6 +21,12 @@ function openSettings(){
  for(const b of pref.querySelectorAll('[data-group]'))b.classList.toggle('chosen',b.dataset.group===which)
  const search=()=>row('search','Поисковая система','Адресная строка и быстрый поиск Luna',choices('engine',Object.fromEntries(Object.keys(providers).map(n=>[n,n])),'DuckDuckGo'))
  switch(which){
+ case 'updates':
+ scroll.innerHTML='<div id="releaseCard"></div>'+block('GitHub Releases',
+ row('bell','Уведомления о новых версиях','Раз в сутки при открытой панели. GitHub видит системный IP без прокси профиля. Cookies профилей не используются.',toggle('autoUpdates')),
+ row('flask-conical','Включать бета-версии','Если выключено, показываются только стабильные релизы.',toggle('betaUpdates')))
+ drawRelease()
+ break
  case 'general':
  scroll.innerHTML=block('Запуск и поиск',row('panels-top-left','При открытии профиля','',choices('start',{chat:'ChatGPT',new:'Новая вкладка',search:'Поисковик',restore:'Вернуть вкладки'},'chat')),search(),row('arrow-down-wide-narrow','Сначала больше лимита','Сортировать профили по остатку GPT',toggle('sorted')))+profiles(go('search','text-cursor-input','Поиск в адресной строке'),go('settings','settings-2','Все настройки Chromium'))
  break
@@ -100,6 +106,7 @@ function openSettings(){
  const key=el.dataset.key||'except'
  state[key]=key==='except'?el.value.toLowerCase().split(/[, ]+/).filter(Boolean):el.type==='checkbox'?el.checked:key==='sleep'?+el.value:el.value
  persist(state);render()
+ if(which==='updates')updatePreference(key)
  }
  for(const b of scroll.querySelectorAll('[data-go]')){
  b.disabled=!selected
@@ -110,7 +117,7 @@ function openSettings(){
  }
  for(const b of pref.querySelectorAll('[data-group]'))b.onclick=()=>page(b.dataset.group)
  $('#leave').onclick=$('#done').onclick=()=>pref.close()
- page('general');pref.showModal()
+ page(initialPage==='updates'?'updates':'general');pref.showModal()
 }
 $('#settings').onclick=openSettings
 function showRequestedPanel(a){if(!dialog.open&&!pref.open)(a==='quick'?quick:openSettings)()}

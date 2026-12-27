@@ -49,10 +49,12 @@ function attachPreview(item,id){
   item.onmouseleave=()=>{
     clearTimeout(timerHover)
     hovering=null
-    if(!thumb.hidden){thumb.hidden=true;thumb.removeAttribute('src');bar.send('unpreview')}
+    if(previewOn)bar.send('unpreview')
+    thumb.hidden=true;thumb.removeAttribute('src')
   }
 }
 bar.thumbnail((id,src)=>{
+  if(!src){thumb.hidden=true;thumb.removeAttribute('src');return}
   if(id!==hovering||!sheet.hidden)return bar.send('unpreview')
   thumb.src=src
   thumb.hidden=false

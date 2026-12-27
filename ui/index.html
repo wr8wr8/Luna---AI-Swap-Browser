@@ -7,7 +7,7 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
   /><title>Luna</title>
-  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="prefs.css">
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="prefs.css"><link rel="stylesheet" href="updates.css">
   <body>
     <div id="sky"></div>
     <header>
@@ -26,7 +26,7 @@
         ><b></b
         ><button id="theme" title="Оформление">
           <i data-lucide="palette"></i></button
-        ><button id="settings" title="Настройки">
+        ><button id="releases" aria-label="Обновления Luna" title="Обновления Luna"><i data-lucide="bell"></i></button><button id="settings" title="Настройки">
           <i data-lucide="settings"></i>
         </button>
       </nav>
@@ -38,8 +38,8 @@
       <button id="add"><i data-lucide="plus"></i>Новый профиль</button>
     </main>
     <dialog></dialog>
-    <aside hidden></aside>
+    <aside hidden></aside><div id="releaseToast" role="status" hidden></div>
     <dialog id="prefs"></dialog>
-    <script src="lucide.min.js"></script><script src="engines.js"></script><script src="api.js"></script><script src="keys.js"></script><script src="design.js"></script><script src="shield.js"></script><script src="quota.js"></script><script src="app.js"></script><script src="agents.js"></script><script src="hub.js"></script><script src="prefs.js"></script>
+    <script src="lucide.min.js"></script><script src="engines.js"></script><script src="api.js"></script><script src="keys.js"></script><script src="design.js"></script><script src="shield.js"></script><script src="quota.js"></script><script src="app.js"></script><script src="agents.js"></script><script src="hub.js"></script><script src="prefs.js"></script><script src="updates.js"></script>
   </body>
 </html>
